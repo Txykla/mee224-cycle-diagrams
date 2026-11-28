@@ -1,645 +1,2740 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" class="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MEE 224 — เทียบระบบกับ T-s / P-v Diagram</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: "Segoe UI", Tahoma, sans-serif; background: #0f172a; color: #e2e8f0; padding: 16px; }
-  h1 { font-size: 20px; margin-bottom: 4px; }
-  .sub { color: #94a3b8; font-size: 13px; margin-bottom: 14px; }
-  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-  .tab { padding: 9px 18px; border-radius: 999px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; cursor: pointer; font-size: 15px; }
-  .tab.active { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 600; }
-  .procs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
-  .proc { padding: 8px 14px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; cursor: pointer; font-size: 14px; }
-  .proc.active { background: #f59e0b; border-color: #f59e0b; color: #1e293b; font-weight: 700; }
-  .play { padding: 8px 14px; border-radius: 10px; border: 1px solid #334155; background: #0ea5e9; color: #fff; cursor: pointer; font-size: 14px; font-weight: 600; }
-  .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
-  .panel { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 10px; }
-  .panel h2 { font-size: 15px; margin-bottom: 6px; color: #93c5fd; }
-  svg { width: 100%; height: auto; display: block; }
-  .seg { stroke: #64748b; stroke-width: 3; fill: none; stroke-linecap: round; transition: stroke .2s, stroke-width .2s, opacity .2s; }
-  .dev { fill: #334155; stroke: #64748b; stroke-width: 2; transition: all .2s; }
-  .devtext { fill: #e2e8f0; font-size: 12px; text-anchor: middle; font-weight: 600; }
-  .pt { fill: #0f172a; stroke: #e2e8f0; stroke-width: 1.5; }
-  .pttext { fill: #fff; font-size: 11px; text-anchor: middle; font-weight: 700; }
-  .axis { stroke: #475569; stroke-width: 1.5; }
-  .axislabel { fill: #94a3b8; font-size: 12px; font-style: italic; }
-  .dome { stroke: #475569; stroke-width: 1.5; fill: rgba(148,163,184,.08); stroke-dasharray: 5 4; }
-  .dim .seg { opacity: .35; }
-  .dim .dev { opacity: .4; }
-  svg g.active .seg, .seg.active { stroke: #f59e0b; stroke-width: 5.5; opacity: 1; }
-  .dev.active { fill: #b45309; stroke: #f59e0b; opacity: 1 !important; }
-  .info { margin-top: 12px; background: #1e293b; border: 1px solid #f59e0b; border-radius: 14px; padding: 14px 16px; min-height: 92px; }
-  .info h3 { color: #fbbf24; font-size: 16px; margin-bottom: 6px; }
-  .info p { font-size: 14.5px; line-height: 1.65; }
-  .states { margin-top: 10px; color: #94a3b8; font-size: 13px; line-height: 1.7; }
-  .states b { color: #cbd5e1; }
-  .note { margin-top: 14px; color: #64748b; font-size: 12px; }
-  .cycle { display: none; }
-  .cycle.show { display: block; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MEE224 — Thermodynamic Cycle Diagrams & Exam Visualizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" onload="if (window._onKatexReady) window._onKatexReady();"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Thai', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg-canvas: #0b1120;
+      --bg-card: #111827;
+      --bg-subtle: #1e293b;
+      --border-col: #1f2937;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --axis-col: #64748b;
+      --dome-fill: rgba(56, 189, 248, 0.08);
+      --dome-stroke: #38bdf8;
+      --dev-fill: #1e293b;
+      --dev-stroke: #64748b;
+    }
+    html:not(.dark) {
+      --bg-canvas: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border-col: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --axis-col: #475569;
+      --dome-fill: rgba(14, 165, 233, 0.09);
+      --dome-stroke: #0284c7;
+      --dev-fill: #f8fafc;
+      --dev-stroke: #64748b;
+    }
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-main);
+      font-family: 'Inter', 'Noto Sans Thai', system-ui, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-col);
+    }
+    .subtle-box {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-col);
+    }
+
+    /* SVG Interactive Elements */
+    svg {
+      user-select: none;
+      overflow: visible;
+    }
+    .proc-hit {
+      fill: none;
+      stroke: transparent;
+      stroke-width: 18;
+      cursor: pointer;
+    }
+    .proc-path {
+      fill: none;
+      stroke-width: 3.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: opacity 0.25s ease, stroke-width 0.25s ease, filter 0.25s ease;
+      cursor: pointer;
+    }
+    .proc-flow {
+      fill: none;
+      stroke-width: 2.2;
+      stroke-dasharray: 5 11;
+      stroke-linecap: round;
+      pointer-events: none;
+      opacity: 0.72;
+      animation: flowDash 1.1s linear infinite;
+    }
+    .proc-arrow {
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .flow-paused .proc-flow {
+      animation-play-state: paused;
+      opacity: 0.22;
+    }
+    @keyframes flowDash {
+      from { stroke-dashoffset: 16; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .proc-group.dim .proc-path,
+    .proc-group.dim .proc-flow,
+    .proc-group.dim .proc-arrow {
+      opacity: 0.15;
+    }
+    .proc-group.active .proc-path {
+      stroke-width: 4.8;
+      filter: drop-shadow(0 0 6px currentColor);
+      opacity: 1;
+    }
+    .proc-group.active .proc-flow {
+      opacity: 1;
+      stroke-width: 2.8;
+    }
+
+    .dev-group {
+      cursor: pointer;
+      transition: opacity 0.25s ease, filter 0.25s ease;
+    }
+    .dev-group.dim {
+      opacity: 0.24;
+    }
+    .dev-group.active {
+      opacity: 1;
+      filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.75));
+    }
+    .dev-group.active .dev-body {
+      stroke: #f59e0b !important;
+      stroke-width: 2.6;
+    }
+
+    .state-dot {
+      transition: opacity 0.25s ease;
+    }
+
+    /* Animated Device Rotors & Heat Waves */
+    .rotor-spin {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spinSlow 2.6s linear infinite;
+    }
+    .dev-group.active .rotor-spin {
+      animation-duration: 0.8s;
+    }
+    .flow-paused .rotor-spin {
+      animation-play-state: paused;
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .heat-pulse {
+      animation: heatPulse 1.5s ease-in-out infinite;
+    }
+    .flow-paused .heat-pulse {
+      animation-play-state: paused;
+    }
+    @keyframes heatPulse {
+      0%, 100% { opacity: 0.4; transform: translateY(0px); }
+      50% { opacity: 1; transform: translateY(-2.5px); }
+    }
+
+    /* Actual (Irreversible) Overlay */
+    .actual-layer {
+      transition: opacity 0.25s ease;
+    }
+    .hide-actual .actual-layer {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Synchronized Tracer Dot */
+    .tracer-outer {
+      fill: #f59e0b;
+      opacity: 0.35;
+    }
+    .tracer-inner {
+      fill: #fef08a;
+      stroke: #f59e0b;
+      stroke-width: 2;
+    }
+
+    /* KaTeX & Fallback Math Styling */
+    .katex { font-size: 1.02em; }
+    .katex-display { margin: 0.3rem 0; overflow-x: auto; overflow-y: hidden; }
+    .math-fb { font-family: 'Times New Roman', Georgia, serif; font-style: italic; letter-spacing: 0.01em; }
+    .math-fb sub, .math-fb sup { font-style: normal; font-size: 0.72em; }
+    .math-fb .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 2px; line-height: 1.05; }
+    .math-fb .frac-num { border-bottom: 1px solid currentColor; padding: 0 2px; font-size: 0.88em; }
+    .math-fb .frac-den { padding: 0 2px; font-size: 0.88em; }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+  </style>
 </head>
-<body>
-<h1>MEE 224 — เทียบระบบกับ Diagram</h1>
-<p class="sub">กดเลือกกระบวนการ (เช่น 1→2) หรือกด ▶ เล่นทีละขั้น เส้นทางเดียวกันจะไฮไลต์พร้อมกันทั้งแผนภาพระบบ, T-s และ P-v / P-h</p>
+<body class="min-h-screen antialiased">
+  <div class="max-w-7xl mx-auto px-3 sm:px-5 py-4 sm:py-6 space-y-4">
 
-<div class="tabs">
-  <button class="tab active" data-cycle="brayton">Brayton (Gas Turbine)</button>
-  <button class="tab" data-cycle="rankine">Rankine (Steam)</button>
-  <button class="tab" data-cycle="fridge">Refrigeration (Vapor-Compression)</button>
-</div>
+    <!-- Top Header -->
+    <header class="card rounded-2xl px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">MEE224 Thermodynamics</span>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-500/15 text-sky-400 border border-sky-500/30">Exam Visualizer · KaTeX</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold mt-1.5 tracking-tight">แผนภาพวัฏจักรอุณหพลศาสตร์ (Cycle Diagrams)</h1>
+        <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-0.5">
+          คลิกที่เส้นกระบวนการ อุปกรณ์ หรือปุ่มด้านล่าง เพื่อดูความสัมพันธ์พร้อมกันทั้ง Schematic, <span id="hdrTs"></span> และ <span id="hdrPv"></span>
+        </p>
+      </div>
 
-<p class="sub" style="margin:2px 0 6px;">ตัวแปรแบบง่าย (state เพิ่ม แต่ยังเดินสายเดียว ไม่มีการแยกหรือผสมกระแส)</p>
-<div class="tabs">
-  <button class="tab" data-cycle="brayton-regen">Brayton + Regeneration</button>
-  <button class="tab" data-cycle="brayton-intercool">Brayton + Intercooling</button>
-  <button class="tab" data-cycle="brayton-reheat">Brayton + Reheating</button>
-  <button class="tab" data-cycle="rankine-reheat">Rankine + Reheat</button>
-</div>
+      <!-- Global Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnActualToggle" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-rose-500/40 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 transition">
+          <span id="actualDot" class="w-2 h-2 rounded-full bg-rose-400/40"></span>
+          <span>Ideal vs Actual</span>
+        </button>
+        <button id="btnFlowToggle" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-emerald-500/40 bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 transition">
+          <span id="flowDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>Flow Animation</span>
+        </button>
+        <button id="btnThemeToggle" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold subtle-box hover:border-amber-500/50 transition" title="สลับโหมดสี">
+          <span id="themeIcon">☀️</span>
+          <span id="themeLabel">Light</span>
+        </button>
+      </div>
+    </header>
 
-<div class="procs" id="procBar"></div>
+    <!-- Cycle Selector Tabs (Basic 3 + Modified 4) -->
+    <nav class="card rounded-2xl p-3 space-y-2.5" aria-label="เลือกวัฏจักร">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] w-24 shrink-0">พื้นฐาน (3)</span>
+        <div id="tabsBasic" class="flex flex-wrap gap-1.5 flex-1"></div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border-col)]">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] w-24 shrink-0">ปรับปรุง (4)</span>
+        <div id="tabsMod" class="flex flex-wrap gap-1.5 flex-1"></div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border-col)]">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-400/90 w-24 shrink-0">ขั้นสูง (4)</span>
+        <div id="tabsAdv" class="flex flex-wrap gap-1.5 flex-1"></div>
+      </div>
+    </nav>
 
-<!-- ================= BRAYTON ================= -->
-<div class="cycle show" id="cyc-brayton">
-  <div class="panels">
-    <div class="panel"><h2>แผนภาพระบบ (System)</h2>
-      <svg viewBox="0 0 340 190">
-        <line x1="5" y1="95" x2="335" y2="95" stroke="#475569" stroke-width="3"/>
-        <path d="M330 95 l0 45 M322 132 l8 12 l8 -12" stroke="#475569" stroke-width="3" fill="none"/>
-        <rect class="dev" data-proc="p12" x="20" y="70" width="76" height="50" rx="8"/>
-        <text class="devtext" x="58" y="99">Compressor</text>
-        <rect class="dev" data-proc="p23" x="132" y="70" width="76" height="50" rx="8"/>
-        <text class="devtext" x="170" y="92">Combustor</text>
-        <text class="devtext" x="170" y="108" style="font-size:10px; fill:#fca5a5;">+ เชื้อเพลิง</text>
-        <rect class="dev" data-proc="p34" x="244" y="70" width="76" height="50" rx="8"/>
-        <text class="devtext" x="282" y="99">Turbine</text>
-        <path class="seg" data-proc="p41" d="M330 95 L330 138" stroke-linecap="round"/>
-        <circle class="pt" cx="12" cy="95" r="10"/><text class="pttext" x="12" y="99">1</text>
-        <circle class="pt" cx="114" cy="95" r="10"/><text class="pttext" x="114" y="99">2</text>
-        <circle class="pt" cx="226" cy="95" r="10"/><text class="pttext" x="226" y="99">3</text>
-        <circle class="pt" cx="330" cy="152" r="10"/><text class="pttext" x="330" y="156">4</text>
-        <text x="150" y="178" style="fill:#94a3b8; font-size:11px;">compressor กับ turbine อยู่บนเพลาเดียวกัน → ที่มาของ bwr</text>
-      </svg>
-    </div>
-    <div class="panel"><h2>T-s Diagram</h2>
-      <svg viewBox="0 0 320 230">
-        <line class="axis" x1="35" y1="200" x2="305" y2="200"/><line class="axis" x1="35" y1="200" x2="35" y2="15"/>
-        <text class="axislabel" x="292" y="218">s →</text><text class="axislabel" x="8" y="26">T ↑</text>
-        <path class="seg" data-proc="p12" d="M70 175 L84 112"/>
-        <path class="seg" data-proc="p23" d="M84 112 C140 88 185 62 232 48"/>
-        <path class="seg" data-proc="p34" d="M232 48 L216 128"/>
-        <path class="seg" data-proc="p41" d="M216 128 C165 152 115 166 70 175"/>
-        <circle class="pt" cx="70" cy="175" r="10"/><text class="pttext" x="70" y="179">1</text>
-        <circle class="pt" cx="84" cy="112" r="10"/><text class="pttext" x="84" y="116">2</text>
-        <circle class="pt" cx="232" cy="48" r="10"/><text class="pttext" x="232" y="52">3</text>
-        <circle class="pt" cx="216" cy="128" r="10"/><text class="pttext" x="216" y="132">4</text>
-      </svg>
-    </div>
-    <div class="panel"><h2>P-v Diagram</h2>
-      <svg viewBox="0 0 320 230">
-        <line class="axis" x1="35" y1="200" x2="305" y2="200"/><line class="axis" x1="35" y1="200" x2="35" y2="15"/>
-        <text class="axislabel" x="292" y="218">v →</text><text class="axislabel" x="8" y="26">P ↑</text>
-        <path class="seg" data-proc="p12" d="M255 178 C205 150 160 105 128 66"/>
-        <path class="seg" data-proc="p23" d="M128 66 L252 66"/>
-        <path class="seg" data-proc="p34" d="M252 66 C268 105 282 145 292 178"/>
-        <path class="seg" data-proc="p41" d="M292 178 L255 178"/>
-        <circle class="pt" cx="255" cy="178" r="10"/><text class="pttext" x="255" y="182">1</text>
-        <circle class="pt" cx="128" cy="66" r="10"/><text class="pttext" x="128" y="70">2</text>
-        <circle class="pt" cx="252" cy="66" r="10"/><text class="pttext" x="252" y="70">3</text>
-        <circle class="pt" cx="292" cy="178" r="10"/><text class="pttext" x="292" y="182">4</text>
-      </svg>
-    </div>
+    <!-- Active Cycle Banner + Color Legend -->
+    <section class="card rounded-2xl p-4 space-y-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 id="cycleTitle" class="text-lg sm:text-xl font-bold"></h2>
+            <span id="cycleFluidBadge" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/15 text-indigo-400 border border-indigo-500/30"></span>
+            <span id="cycleStatesBadge" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-500/15 text-[var(--text-muted)] border border-[var(--border-col)]"></span>
+          </div>
+          <p id="cycleSubtitle" class="text-xs sm:text-sm text-[var(--text-muted)] mt-1"></p>
+        </div>
+
+        <!-- Legend -->
+        <div class="flex flex-wrap items-center gap-3 text-xs">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 rounded-full bg-amber-400 inline-block"></span>ป้อนงาน (<span class="math-inline" data-tex="w_{\text{in}}"></span>)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 rounded-full bg-rose-500 inline-block"></span>รับความร้อน (<span class="math-inline" data-tex="q_{\text{in}}"></span>)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 rounded-full bg-emerald-400 inline-block"></span>ได้งาน (<span class="math-inline" data-tex="w_{\text{out}}"></span>)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 rounded-full bg-sky-400 inline-block"></span>คายความร้อน (<span class="math-inline" data-tex="q_{\text{out}}"></span>)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 rounded-full bg-violet-400 inline-block"></span>ภายใน / วาล์ว</span>
+        </div>
+      </div>
+
+      <!-- Process Step Bar & Animation Playback Controls -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-3 border-t border-[var(--border-col)]">
+        <div id="procBar" class="flex flex-wrap items-center gap-1.5"></div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <div class="inline-flex items-center rounded-xl overflow-hidden border border-[var(--border-col)]">
+            <button id="btnPrev" type="button" class="px-2.5 py-1.5 text-xs font-semibold subtle-box border-0 hover:bg-amber-500/20 transition" title="กระบวนการก่อนหน้า (←)">◀</button>
+            <button id="btnPlay" type="button" class="px-3.5 py-1.5 text-xs font-bold bg-amber-500 text-slate-950 hover:bg-amber-400 transition flex items-center gap-1.5" title="เล่น/หยุดแอนิเมชัน (Space)">
+              <span id="playIcon">▶</span>
+              <span id="playText">เล่นแอนิเมชัน</span>
+            </button>
+            <button id="btnNext" type="button" class="px-2.5 py-1.5 text-xs font-semibold subtle-box border-0 hover:bg-amber-500/20 transition" title="กระบวนการถัดไป (→)">▶</button>
+          </div>
+
+          <button id="btnReset" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold subtle-box hover:border-amber-500/50 transition" title="แสดงทั้งหมด (Esc)">แสดงทั้งหมด</button>
+
+          <div class="inline-flex items-center gap-1 text-xs subtle-box rounded-xl px-2 py-1">
+            <span class="text-[var(--text-muted)]">ความเร็ว:</span>
+            <button type="button" data-speed="0.5" class="speed-btn px-1.5 py-0.5 rounded-md font-semibold hover:bg-amber-500/20 transition">0.5×</button>
+            <button type="button" data-speed="1" class="speed-btn px-1.5 py-0.5 rounded-md font-semibold bg-amber-500/25 text-amber-400">1×</button>
+            <button type="button" data-speed="2" class="speed-btn px-1.5 py-0.5 rounded-md font-semibold hover:bg-amber-500/20 transition">2×</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Process Spotlight Card -->
+      <div id="infoCard" class="subtle-box rounded-xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 border-l-4 border-l-amber-500">
+        <div class="space-y-1 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="infoBadge" class="px-2 py-0.5 rounded-md text-xs font-bold bg-amber-500/20 text-amber-400">ภาพรวมวัฏจักร</span>
+            <span id="infoDevice" class="text-xs font-semibold text-[var(--text-muted)]"></span>
+            <span id="infoConst" class="text-xs font-medium text-sky-400"></span>
+          </div>
+          <p id="infoDesc" class="text-sm leading-relaxed"></p>
+        </div>
+        <div id="infoFormulaBox" class="shrink-0 px-3.5 py-2 rounded-lg bg-black/20 dark:bg-black/30 border border-[var(--border-col)] text-center min-w-[200px]">
+          <div class="text-[10px] uppercase tracking-wider text-[var(--text-muted)] mb-0.5">สมการหลัก</div>
+          <div id="infoFormula" class="text-sm font-medium"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 Synchronized Diagrams Grid -->
+    <section id="diagramsWrap" class="grid grid-cols-1 lg:grid-cols-3 gap-4 hide-actual">
+      <!-- Panel 1: System Schematic -->
+      <div class="card rounded-2xl p-3.5 flex flex-col">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-bold flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span>1. แผนผังระบบ (System Schematic)</span>
+          </h3>
+          <span class="text-[11px] text-[var(--text-muted)]">คลิกอุปกรณ์/ท่อได้</span>
+        </div>
+        <div class="flex-1 flex items-center justify-center subtle-box rounded-xl p-2">
+          <svg id="svgSchematic" viewBox="0 0 360 250" class="w-full h-auto max-h-[290px]"></svg>
+        </div>
+      </div>
+
+      <!-- Panel 2: T-s Diagram -->
+      <div class="card rounded-2xl p-3.5 flex flex-col">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-bold flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+            <span>2. แผนภาพ <span id="panel2Title"></span></span>
+          </h3>
+          <span id="panel2Hint" class="text-[11px] text-[var(--text-muted)]"></span>
+        </div>
+        <div class="flex-1 flex items-center justify-center subtle-box rounded-xl p-2">
+          <svg id="svgTs" viewBox="0 0 340 250" class="w-full h-auto max-h-[290px]"></svg>
+        </div>
+      </div>
+
+      <!-- Panel 3: P-v or P-h Diagram -->
+      <div class="card rounded-2xl p-3.5 flex flex-col">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-bold flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            <span>3. แผนภาพ <span id="panel3Title"></span></span>
+          </h3>
+          <span id="panel3Hint" class="text-[11px] text-[var(--text-muted)]"></span>
+        </div>
+        <div class="flex-1 flex items-center justify-center subtle-box rounded-xl p-2">
+          <svg id="svgPv" viewBox="0 0 340 250" class="w-full h-auto max-h-[290px]"></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Exam Study Hub (Tabs: Formulas & Table | Exam Tips & Actual | 7-Cycle Comparison) -->
+    <section class="card rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-col)] pb-3">
+        <div class="flex flex-wrap gap-1.5" role="tablist">
+          <button type="button" data-study-tab="formulas" class="study-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/40 transition">
+            📐 สูตร KaTeX &amp; ตารางกระบวนการ
+          </button>
+          <button type="button" data-study-tab="tips" class="study-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold subtle-box hover:border-amber-500/40 transition">
+            🎯 ทริคจำไปสอบ &amp; Ideal vs Actual
+          </button>
+          <button type="button" data-study-tab="compare" class="study-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold subtle-box hover:border-amber-500/40 transition">
+            📊 เปรียบเทียบทั้ง 11 วัฏจักร
+          </button>
+        </div>
+        <div class="text-[11px] text-[var(--text-muted)] hidden sm:block">
+          คีย์ลัด: <kbd class="px-1.5 py-0.5 rounded subtle-box font-mono">Space</kbd> เล่น/หยุด · <kbd class="px-1.5 py-0.5 rounded subtle-box font-mono">←</kbd> <kbd class="px-1.5 py-0.5 rounded subtle-box font-mono">→</kbd> เลื่อนขั้น · <kbd class="px-1.5 py-0.5 rounded subtle-box font-mono">Esc</kbd> ดูทั้งหมด
+        </div>
+      </div>
+
+      <!-- Tab 1: Formulas & Process Table -->
+      <div id="studyFormulas" class="space-y-4">
+        <div id="kpiFormulas" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+        <div class="overflow-x-auto rounded-xl border border-[var(--border-col)]">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="subtle-box text-[var(--text-muted)] text-xs uppercase">
+                <th class="py-2.5 px-3">กระบวนการ</th>
+                <th class="py-2.5 px-3">อุปกรณ์</th>
+                <th class="py-2.5 px-3">เงื่อนไขทางเทอร์โม</th>
+                <th class="py-2.5 px-3">สมการพลังงาน (SFEE)</th>
+                <th class="py-2.5 px-3">จุดสังเกตบนกราฟ</th>
+              </tr>
+            </thead>
+            <tbody id="procTableBody" class="divide-y divide-[var(--border-col)]"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 2: Exam Tips & Actual Efficiency -->
+      <div id="studyTips" class="hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="subtle-box rounded-xl p-4 space-y-2.5">
+            <h4 class="text-sm font-bold text-amber-400 flex items-center gap-2">
+              <span>⚡</span>
+              <span>จุดออกสอบบ่อย &amp; ทริคจำเร็ว</span>
+            </h4>
+            <ul id="examTipsList" class="space-y-2 text-xs sm:text-sm leading-relaxed list-disc pl-5"></ul>
+          </div>
+          <div class="subtle-box rounded-xl p-4 space-y-2.5">
+            <h4 class="text-sm font-bold text-rose-400 flex items-center gap-2">
+              <span>📈</span>
+              <span>วัฏจักรจริง (Actual) &amp; ประสิทธิภาพไอเซนโทรปิก</span>
+            </h4>
+            <p class="text-xs text-[var(--text-muted)]">
+              กดปุ่ม <strong>Ideal vs Actual</strong> ด้านบนเพื่อดูเส้นประเอียงขวา (<span class="math-inline" data-tex="\Delta s > 0"></span>) บนกราฟ
+            </p>
+            <div id="actualFormulasList" class="space-y-2.5 pt-1"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: 7-Cycle Comparison Table -->
+      <div id="studyCompare" class="hidden overflow-x-auto rounded-xl border border-[var(--border-col)]">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="subtle-box text-[var(--text-muted)] text-xs uppercase">
+              <th class="py-2.5 px-3">วัฏจักร</th>
+              <th class="py-2.5 px-3">สารทำงาน</th>
+              <th class="py-2.5 px-3">จำนวนขั้น</th>
+              <th class="py-2.5 px-3">สูตรประสิทธิภาพหลัก</th>
+              <th class="py-2.5 px-3">ผลต่อ <span class="math-inline" data-tex="w_{\text{net}}"></span> / <span class="math-inline" data-tex="\eta_{\text{th}}"></span></th>
+              <th class="py-2.5 px-3">หัวใจสำคัญเวลาสอบ</th>
+            </tr>
+          </thead>
+          <tbody id="compareTableBody" class="divide-y divide-[var(--border-col)]"></tbody>
+        </table>
+      </div>
+    </section>
+
   </div>
-  <p class="states"><b>State:</b> 1 = อากาศเข้า (ความดันต่ำ) · 2 = อากาศอัด (ร้อนขึ้น) · 3 = แก๊สร้อนสุดก่อนเข้า turbine (T สูงสุดของวงจร) · 4 = ไอเสียหลัง turbine · สารทำงานเป็นแก๊สตลอด ไม่มีเปลี่ยนเฟส ไม่มีโดม</p>
-</div>
 
-<!-- ================= RANKINE ================= -->
-<div class="cycle" id="cyc-rankine">
-  <div class="panels">
-    <div class="panel"><h2>แผนภาพระบบ (System)</h2>
-      <svg viewBox="0 0 340 200">
-        <rect class="dev" data-proc="p23" x="25" y="22" width="84" height="42" rx="8"/>
-        <text class="devtext" x="67" y="47">Boiler</text>
-        <rect class="dev" data-proc="p34" x="228" y="22" width="84" height="42" rx="8"/>
-        <text class="devtext" x="270" y="47">Turbine</text>
-        <rect class="dev" data-proc="p41" x="228" y="138" width="84" height="42" rx="8"/>
-        <text class="devtext" x="270" y="163">Condenser</text>
-        <rect class="dev" data-proc="p12" x="25" y="138" width="84" height="42" rx="8"/>
-        <text class="devtext" x="67" y="163">Pump</text>
-        <path d="M109 43 L228 43 M270 64 L270 138 M228 159 L109 159 M67 138 L67 64" stroke="#475569" stroke-width="3" fill="none"/>
-        <circle class="pt" cx="168" cy="159" r="10"/><text class="pttext" x="168" y="163">1</text>
-        <circle class="pt" cx="67" cy="100" r="10"/><text class="pttext" x="67" y="104">2</text>
-        <circle class="pt" cx="168" cy="43" r="10"/><text class="pttext" x="168" y="47">3</text>
-        <circle class="pt" cx="270" cy="100" r="10"/><text class="pttext" x="270" y="104">4</text>
-        <text x="118" y="196" style="fill:#94a3b8; font-size:11px;">เดินทวนเข็ม: pump → boiler → turbine → condenser</text>
-      </svg>
-    </div>
-    <div class="panel"><h2>T-s Diagram (มีโดม)</h2>
-      <svg viewBox="0 0 320 230">
-        <line class="axis" x1="35" y1="200" x2="305" y2="200"/><line class="axis" x1="35" y1="200" x2="35" y2="15"/>
-        <text class="axislabel" x="292" y="218">s →</text><text class="axislabel" x="8" y="26">T ↑</text>
-        <path class="dome" d="M72 192 C78 115 108 58 152 50 C196 58 226 115 232 192 Z"/>
-        <path class="seg" data-proc="p12" d="M96 190 L100 182"/>
-        <path class="seg" data-proc="p23" d="M100 182 C96 130 118 84 168 62 C205 48 232 46 252 48"/>
-        <path class="seg" data-proc="p34" d="M252 48 L246 190"/>
-        <path class="seg" data-proc="p41" d="M246 190 L96 190"/>
-        <circle class="pt" cx="96" cy="190" r="10"/><text class="pttext" x="96" y="194">1</text>
-        <circle class="pt" cx="103" cy="176" r="10"/><text class="pttext" x="103" y="180">2</text>
-        <circle class="pt" cx="252" cy="48" r="10"/><text class="pttext" x="252" y="52">3</text>
-        <circle class="pt" cx="246" cy="190" r="10"/><text class="pttext" x="246" y="194">4</text>
-      </svg>
-    </div>
-    <div class="panel"><h2>P-v Diagram (มีโดม)</h2>
-      <svg viewBox="0 0 320 230">
-        <line class="axis" x1="35" y1="200" x2="305" y2="200"/><line class="axis" x1="35" y1="200" x2="35" y2="15"/>
-        <text class="axislabel" x="292" y="218">v →</text><text class="axislabel" x="8" y="26">P ↑</text>
-        <path class="dome" d="M78 192 C84 118 112 62 152 54 C192 62 220 118 226 192 Z"/>
-        <path class="seg" data-proc="p12" d="M92 190 L92 92"/>
-        <path class="seg" data-proc="p23" d="M92 92 L238 92"/>
-        <path class="seg" data-proc="p34" d="M238 92 C252 130 258 160 260 190"/>
-        <path class="seg" data-proc="p41" d="M260 190 L92 190"/>
-        <circle class="pt" cx="92" cy="190" r="10"/><text class="pttext" x="92" y="194">1</text>
-        <circle class="pt" cx="92" cy="92" r="10"/><text class="pttext" x="92" y="96">2</text>
-        <circle class="pt" cx="238" cy="92" r="10"/><text class="pttext" x="238" y="96">3</text>
-        <circle class="pt" cx="260" cy="190" r="10"/><text class="pttext" x="260" y="194">4</text>
-      </svg>
-    </div>
-  </div>
-  <p class="states"><b>State:</b> 1 = ของเหลวอิ่มตัว (sat. liquid, ออกจาก condenser) · 2 = ของเหลวถูกอัด ชิดจุด 1 มากเพราะปั๊มของเหลวใช้ v<sub>f</sub> เล็ก · 3 = ไอ superheated (ออกจาก boiler) · 4 = ของผสมในโดม ต้องหา x<sub>4</sub> จาก s<sub>4</sub> = s<sub>3</sub></p>
-</div>
-
-<!-- ================= REFRIGERATION ================= -->
-<div class="cycle" id="cyc-fridge">
-  <div class="panels">
-    <div class="panel"><h2>แผนภาพระบบ (System)</h2>
-      <svg viewBox="0 0 340 200">
-        <rect class="dev" data-proc="p23" x="20" y="20" width="104" height="40" rx="8"/>
-        <text class="devtext" x="72" y="44">Condenser</text>
-        <rect class="dev" data-proc="p12" x="20" y="140" width="104" height="40" rx="8"/>
-        <text class="devtext" x="72" y="164">Compressor</text>
-        <rect class="dev" data-proc="p41" x="216" y="140" width="104" height="40" rx="8"/>
-        <text class="devtext" x="268" y="164">Evaporator</text>
-        <path class="dev" data-proc="p34" d="M268 66 L286 88 L268 110 L250 88 Z"/>
-        <text class="devtext" x="268" y="128" style="font-size:10px;">Valve</text>
-        <path d="M124 40 L250 40 L259 66 M277 110 L268 140 M216 160 L124 160 M72 140 L72 60" stroke="#475569" stroke-width="3" fill="none"/>
-        <circle class="pt" cx="170" cy="160" r="10"/><text class="pttext" x="170" y="164">1</text>
-        <circle class="pt" cx="72" cy="100" r="10"/><text class="pttext" x="72" y="104">2</text>
-        <circle class="pt" cx="185" cy="40" r="10"/><text class="pttext" x="185" y="44">3</text>
-        <circle class="pt" cx="268" cy="125" r="10"/><text class="pttext" x="268" y="129">4</text>
-        <text x="96" y="196" style="fill:#94a3b8; font-size:11px;">เดินตามเข็มล่าง: compressor → condenser → valve → evaporator</text>
-      </svg>
-    </div>
-    <div class="panel"><h2>T-s Diagram (มีโดม)</h2>
-      <svg viewBox="0 0 320 230">
-        <line class="axis" x1="35" y1="200" x2="305" y2="200"/><line class="axis" x1="35" y1="200" x2="35" y2="15"/>
-        <text class="axislabel" x="292" y="218">s →</text><text class="axislabel" x="8" y="26">T ↑</text>
-        <path class="dome" d="M78 192 C84 118 112 62 152 54 C192 62 220 118 226 192 Z"/>
-        <path class="seg" data-proc="p12" d="M222 158 L248 84"/>
-        <path class="seg" data-proc="p23" d="M248 84 C205 74 150 76 108 96"/>
-        <path class="seg" data-proc="p34" d="M108 96 C128 122 142 140 152 158"/>
-        <path class="seg" data-proc="p41" d="M152 158 L222 158"/>
-        <circle class="pt" cx="222" cy="158" r="10"/><text class="pttext" x="222" y="162">1</text>
-        <circle class="pt" cx="248" cy="84" r="10"/><text class="pttext" x="248" y="88">2</text>
-        <circle class="pt" cx="108" cy="96" r="10"/><text class="pttext" x="108" y="100">3</text>
-        <circle class="pt" cx="152" cy="158" r="10"/><text class="pttext" x="152" y="162">4</text>
-      </svg>
-    </div>
-    <div class="panel"><h2>P-h Diagram (แผนภาพหลักของวงจรนี้)</h2>
-      <svg viewBox="0 0 320 230">
-        <line class="axis" x1="35" y1="200" x2="305" y2="200"/><line class="axis" x1="35" y1="200" x2="35" y2="15"/>
-        <text class="axislabel" x="292" y="218">h →</text><text class="axislabel" x="8" y="26">P ↑</text>
-        <path class="dome" d="M88 192 C94 118 118 62 152 54 C186 62 210 118 216 192 Z"/>
-        <path class="seg" data-proc="p12" d="M212 168 L240 78"/>
-        <path class="seg" data-proc="p23" d="M240 78 L104 78"/>
-        <path class="seg" data-proc="p34" d="M104 78 L104 168"/>
-        <path class="seg" data-proc="p41" d="M104 168 L212 168"/>
-        <circle class="pt" cx="212" cy="168" r="10"/><text class="pttext" x="212" y="172">1</text>
-        <circle class="pt" cx="240" cy="78" r="10"/><text class="pttext" x="240" y="82">2</text>
-        <circle class="pt" cx="104" cy="78" r="10"/><text class="pttext" x="104" y="82">3</text>
-        <circle class="pt" cx="104" cy="168" r="10"/><text class="pttext" x="104" y="172">4</text>
-      </svg>
-    </div>
-  </div>
-  <p class="states"><b>State:</b> 1 = ไออิ่มตัว (sat. vapor, x=1 ขอบขวาของโดม) · 2 = ไอ superheated · 3 = ของเหลวอิ่มตัว (sat. liquid, x=0 ขอบซ้ายของโดม) · 4 = ของผสมเย็นหลังวาล์ว โดย h<sub>4</sub> = h<sub>3</sub> เสมอ</p>
-</div>
-
-<!-- ================= BRAYTON + REGENERATION ================= -->
-<div class="cycle" id="cyc-brayton-regen">
-  <div class="panels">
-    <div class="panel"><h2>แผนภาพระบบ (System)</h2>
-      <svg viewBox="0 0 340 200">
-        <line x1="5" y1="72" x2="334" y2="72" stroke="#475569" stroke-width="3"/>
-        <path d="M303 115 L303 160 L20 160 L20 182" stroke="#475569" stroke-width="3" fill="none"/>
-        <rect class="dev" data-proc="p12" x="10" y="47" width="62" height="50" rx="8"/>
-        <text class="devtext" x="41" y="76" style="font-size:10px;">Compressor</text>
-        <rect class="dev" data-proc="p23" x="92" y="40" width="84" height="32" rx="6"/>
-        <rect class="dev" data-proc="p56" x="92" y="128" width="84" height="32" rx="6"/>
-        <text class="devtext" x="134" y="32" style="font-size:11px;">Regenerator</text>
-        <text class="devtext" x="134" y="60" style="font-size:9.5px;">สายเย็น (ไป)</text>
-        <text class="devtext" x="134" y="148" style="font-size:9.5px;">สายร้อน (กลับ)</text>
-        <rect class="dev" data-proc="p34" x="196" y="47" width="62" height="50" rx="8"/>
-        <text class="devtext" x="227" y="76" style="font-size:10px;">Combustor</text>
-        <rect class="dev" data-proc="p45" x="272" y="47" width="62" height="50" rx="8"/>
-        <text class="devtext" x="303" y="76" style="font-size:10px;">Turbine</text>
-        <path class="seg" data-proc="p61" d="M20 160 L20 180"/>
-        <circle class="pt" cx="8" cy="72" r="9"/><text class="pttext" x="8" y="76">1</text>
-        <circle class="pt" cx="82" cy="72" r="9"/><text class="pttext" x="82" y="76">2</text>
-        <circle class="pt" cx="186" cy="72" r="9"/><text class="pttext" x="186" y="76">3</text>
-        <circle class="pt" cx="265" cy="72" r="9"/><text class="pttext" x="265" y="76">4</text>
-        <circle class="pt" cx="303" cy="138" r="9"/><text class="pttext" x="303" y="142">5</text>
-        <circle class="pt" cx="52" cy="160" r="9"/><text class="pttext" x="52" y="164">6</text>
-      </svg>
-    </div>
-    <div class="panel"><h2>T-s Diagram</h2>
-      <svg viewBox="0 0 320 230">
-        <line class="axis" x1="35" y1="200" x2="305" y2="200"/><line class="axis" x1="35" y1="200" x2="35" y2="15"/>
-        <text class="axislabel" x="292" y="218">s →</text><text class="axislabel" x="8" y="26">T ↑</text>
-        <path class="seg" data-proc="p12" d="M66 176 L80 112"/>
-        <path class="seg" data-proc="p23" d="M80 112 C96 98 108 92 124 88"/>
-        <path class="seg" data-proc="p34" d="M124 88 C160 70 196 54 230 46"/>
-        <path class="seg" data-proc="p45" d="M230 46 L214 126"/>
-        <path class="seg" data-proc="p56" d="M214 126 C190 138 168 145 148 150"/>
-        <path class="seg" data-proc="p61" d="M148 150 C120 160 92 168 66 176"/>
-        <circle class="pt" cx="66" cy="176" r="10"/><text class="pttext" x="66" y="180">1</text>
-        <circle class="pt" cx="80" cy="112" r="10"/><text class="pttext" x="80" y="116">2</text>
-        <circle class="pt" cx="124" cy="88" r="10"/><text class="pttext" x="124" y="92">3</text>
-        <circle class="pt" cx="230" cy="46" r="10"/><text class="pttext" x="230" y="50">4</text>
-        <circle class="pt" cx="214" cy="126" r="10"/><text class="pttext" x="214" y="130">5</text>
-        <circle class="pt" cx="148" cy="150" r="10"/><text class="pttext" x="148" y="154">6</text>
-      </svg>
-    </div>
-    <div class="panel"><h2>P-v Diagram</h2>
-      <svg viewBox="0 0 320 230">
-        <line class="axis" x1="35" y1="200" x2="305" y2="200"/><line class="axis" x1="35" y1="200" x2="35" y2="15"/>
-        <text class="axislabel" x="292" y="218">v →</text><text class="axislabel" x="8" y="26">P ↑</text>
-        <path class="seg" data-proc="p12" d="M246 178 C200 148 158 104 126 64"/>
-        <path class="seg" data-proc="p23" d="M126 64 L168 64"/>
-        <path class="seg" data-proc="p34" d="M168 64 L248 64"/>
-        <path class="seg" data-proc="p45" d="M248 64 C266 104 282 144 294 178"/>
-        <path class="seg" data-proc="p56" d="M294 178 L270 178"/>
-        <path class="seg" data-proc="p61" d="M270 178 L246 178"/>
-        <circle class="pt" cx="246" cy="178" r="9"/><text class="pttext" x="246" y="182">1</text>
-        <circle class="pt" cx="126" cy="64" r="9"/><text class="pttext" x="126" y="68">2</text>
-        <circle class="pt" cx="168" cy="64" r="9"/><text class="pttext" x="168" y="68">3</text>
-        <circle class="pt" cx="248" cy="64" r="9"/><text class="pttext" x="248" y="68">4</text>
-        <circle class="pt" cx="294" cy="178" r="9"/><text class="pttext" x="294" y="182">5</text>
-        <circle class="pt" cx="270" cy="178" r="9"/><text class="pttext" x="270" y="182">6</text>
-      </svg>
-    </div>
-  </div>
-  <p class="states"><b>State:</b> 1 = อากาศเข้า · 2 = อากาศอัด · 3 = อากาศอัดที่ถูกไอเสียอุ่นเพิ่ม (ยังไม่เผาเชื้อเพลิง) · 4 = แก๊สร้อนสุด · 5 = ไอเสียออก turbine (ยังร้อนอยู่) · 6 = ไอเสียหลังถ่ายความร้อนให้ regenerator เย็นลงแล้ว · จุดสำคัญ: q<sub>in</sub> นับแค่ช่วง 3→4 ส่วนช่วง 2→3 เป็นความร้อนภายใน ไม่ใช่เชื้อเพลิง</p>
-</div>
-
-<!-- ================= BRAYTON + INTERCOOLING ================= -->
-<div class="cycle" id="cyc-brayton-intercool">
-  <div class="panels">
-    <div class="panel"><h2>แผนภาพระบบ (System)</h2>
-      <svg viewBox="0 0 340 200">
-        <line x1="4" y1="94" x2="332" y2="94" stroke="#475569" stroke-width="3"/>
-        <path d="M332 94 L332 138" stroke="#475569" stroke-width="3"/>
-        <rect class="dev" data-proc="p12" x="6" y="70" width="58" height="48" rx="8"/>
-        <text class="devtext" x="35" y="98" style="font-size:9.5px;">Comp. LP</text>
-        <rect class="dev" data-proc="p23" x="72" y="70" width="58" height="48" rx="8"/>
-        <text class="devtext" x="101" y="98" style="font-size:9.5px;">Intercooler</text>
-        <rect class="dev" data-proc="p34" x="138" y="70" width="58" height="48" rx="8"/>
-        <text class="devtext" x="167" y="98" style="font-size:9.5px;">Comp. HP</text>
-        <rect class="dev" data-proc="p45" x="204" y="70" width="58" height="48" rx="8"/>
-        <text class="devtext" x="233" y="98" style="font-size:9.5px;">Combustor</text>
-        <rect class="dev" data-proc="p56" x="270" y="70" width="62" height="48" rx="8"/>
-        <text class="devtext" x="301" y="98" style="font-size:9.5px;">Turbine</text>
-        <circle class="pt" cx="4" cy="94" r="8"/><text class="pttext" x="4" y="98">1</text>
-        <circle class="pt" cx="68" cy="94" r="8"/><text class="pttext" x="68" y="98">2</text>
-        <circle class="pt" cx="134" cy="94" r="8"/><text class="pttext" x="134" y="98">3</text>
-        <circle class="pt" cx="200" cy="94" r="8"/><text class="pttext" x="200" y="98">4</text>
-        <circle class="pt" cx="266" cy="94" r="8"/><text class="pttext" x="266" y="98">5</text>
-        <circle class="pt" cx="332" cy="150" r="8"/><text class="pttext" x="332" y="154">6</text>
-        <text x="96" y="180" style="fill:#94a3b8; font-size:11px;">อัดสองขั้น คั่นด้วยตัวทำความเย็น → ลดงาน compressor รวม</text>
-      </svg>
-    </div>
-    <div class="panel"><h2>T-s Diagram</h2>
-      <svg viewBox="0 0 320 230">
-        <line class="axis" x1="35" y1="200" x2="305" y2="200"/><line class="axis" x1="35" y1="200" x2="35" y2="15"/>
-        <text class="axislabel" x="292" y="218">s →</text><text class="axislabel" x="8" y="26">T ↑</text>
-        <path class="seg" data-proc="p12" d="M58 178 L96 120"/>
-        <path class="seg" data-proc="p23" d="M96 120 C86 134 80 146 74 158"/>
-        <path class="seg" data-proc="p34" d="M74 158 L74 120"/>
-        <path class="seg" data-proc="p45" d="M74 120 C130 84 186 56 234 46"/>
-        <path class="seg" data-proc="p56" d="M234 46 L218 130"/>
-        <path class="seg" data-proc="p61" d="M218 130 C170 152 110 168 58 178"/>
-        <circle class="pt" cx="58" cy="178" r="10"/><text class="pttext" x="58" y="182">1</text>
-        <circle class="pt" cx="96" cy="120" r="10"/><text class="pttext" x="96" y="124">2</text>
-        <circle class="pt" cx="74" cy="158" r="10"/><text class="pttext" x="74" y="162">3</text>
-        <circle class="pt" cx="74" cy="120" r="10"/><text class="pttext" x="74" y="124">4</text>
-        <circle class="pt" cx="234" cy="46" r="10"/><text class="pttext" x="234" y="50">5</text>
-        <circle class="pt" cx="218" cy="130" r="10"/><text class="pttext" x="218" y="134">6</text>
-      </svg>
-    </div>
-    <div class="panel"><h2>P-v Diagram</h2>
-      <svg viewBox="0 0 320 230">
-        <line class="axis" x1="35" y1="200" x2="305" y2="200"/><line class="axis" x1="35" y1="200" x2="35" y2="15"/>
-        <text class="axislabel" x="292" y="218">v →</text><text class="axislabel" x="8" y="26">P ↑</text>
-        <path class="seg" data-proc="p12" d="M272 182 C244 160 218 142 196 124"/>
-        <path class="seg" data-proc="p23" d="M196 124 L168 124"/>
-        <path class="seg" data-proc="p34" d="M168 124 C152 100 136 80 122 62"/>
-        <path class="seg" data-proc="p45" d="M122 62 L250 62"/>
-        <path class="seg" data-proc="p56" d="M250 62 C266 100 280 142 292 182"/>
-        <path class="seg" data-proc="p61" d="M292 182 L272 182"/>
-        <circle class="pt" cx="272" cy="182" r="10"/><text class="pttext" x="272" y="186">1</text>
-        <circle class="pt" cx="196" cy="124" r="10"/><text class="pttext" x="196" y="128">2</text>
-        <circle class="pt" cx="168" cy="124" r="10"/><text class="pttext" x="168" y="128">3</text>
-        <circle class="pt" cx="122" cy="62" r="10"/><text class="pttext" x="122" y="66">4</text>
-        <circle class="pt" cx="250" cy="62" r="10"/><text class="pttext" x="250" y="66">5</text>
-        <circle class="pt" cx="292" cy="182" r="10"/><text class="pttext" x="292" y="186">6</text>
-      </svg>
-    </div>
-  </div>
-  <p class="states"><b>State:</b> 1 = อากาศเข้า · 2 = หลังอัดขั้นที่ 1 (ร้อน) · 3 = ถูก intercooler ทำเย็นลงที่ความดันกลาง อุณหภูมิกลับใกล้จุด 1 · 4 = หลังอัดขั้นที่ 2 ถึงความดันสูงสุด · 5 = แก๊สร้อนสุด · 6 = ไอเสีย · กับดัก: intercooling เพิ่ม w<sub>net</sub> แต่จุด 4 เย็นกว่าเดิม q<sub>in</sub> เลยเพิ่มตาม ประสิทธิภาพล้วน ๆ อาจลด ต้องจับคู่ regeneration ถึงจะคุ้ม</p>
-</div>
-
-<!-- ================= BRAYTON + REHEATING ================= -->
-<div class="cycle" id="cyc-brayton-reheat">
-  <div class="panels">
-    <div class="panel"><h2>แผนภาพระบบ (System)</h2>
-      <svg viewBox="0 0 340 200">
-        <line x1="4" y1="94" x2="332" y2="94" stroke="#475569" stroke-width="3"/>
-        <path d="M332 94 L332 138" stroke="#475569" stroke-width="3"/>
-        <rect class="dev" data-proc="p12" x="6" y="70" width="58" height="48" rx="8"/>
-        <text class="devtext" x="35" y="98" style="font-size:9.5px;">Compressor</text>
-        <rect class="dev" data-proc="p23" x="72" y="70" width="58" height="48" rx="8"/>
-        <text class="devtext" x="101" y="98" style="font-size:9.5px;">Combustor</text>
-        <rect class="dev" data-proc="p34" x="138" y="70" width="58" height="48" rx="8"/>
-        <text class="devtext" x="167" y="98" style="font-size:9.5px;">Turbine HP</text>
-        <rect class="dev" data-proc="p45" x="204" y="70" width="58" height="48" rx="8"/>
-        <text class="devtext" x="233" y="98" style="font-size:9.5px;">Reheater</text>
-        <rect class="dev" data-proc="p56" x="270" y="70" width="62" height="48" rx="8"/>
-        <text class="devtext" x="301" y="98" style="font-size:9.5px;">Turbine LP</text>
-        <circle class="pt" cx="4" cy="94" r="8"/><text class="pttext" x="4" y="98">1</text>
-        <circle class="pt" cx="68" cy="94" r="8"/><text class="pttext" x="68" y="98">2</text>
-        <circle class="pt" cx="134" cy="94" r="8"/><text class="pttext" x="134" y="98">3</text>
-        <circle class="pt" cx="200" cy="94" r="8"/><text class="pttext" x="200" y="98">4</text>
-        <circle class="pt" cx="266" cy="94" r="8"/><text class="pttext" x="266" y="98">5</text>
-        <circle class="pt" cx="332" cy="150" r="8"/><text class="pttext" x="332" y="154">6</text>
-        <text x="92" y="180" style="fill:#94a3b8; font-size:11px;">ขยายสองขั้น เผาซ้ำตรงกลาง → เพิ่มงาน turbine รวม</text>
-      </svg>
-    </div>
-    <div class="panel"><h2>T-s Diagram</h2>
-      <svg viewBox="0 0 320 230">
-        <line class="axis" x1="35" y1="200" x2="305" y2="200"/><line class="axis" x1="35" y1="200" x2="35" y2="15"/>
-        <text class="axislabel" x="292" y="218">s →</text><text class="axislabel" x="8" y="26">T ↑</text>
-        <path class="seg" data-proc="p12" d="M66 176 L80 112"/>
-        <path class="seg" data-proc="p23" d="M80 112 C130 84 168 60 208 48"/>
-        <path class="seg" data-proc="p34" d="M208 48 L196 102"/>
-        <path class="seg" data-proc="p45" d="M196 102 C212 80 224 64 240 54"/>
-        <path class="seg" data-proc="p56" d="M240 54 L228 138"/>
-        <path class="seg" data-proc="p61" d="M228 138 C180 156 120 168 66 176"/>
-        <circle class="pt" cx="66" cy="176" r="10"/><text class="pttext" x="66" y="180">1</text>
-        <circle class="pt" cx="80" cy="112" r="10"/><text class="pttext" x="80" y="116">2</text>
-        <circle class="pt" cx="208" cy="48" r="10"/><text class="pttext" x="208" y="52">3</text>
-        <circle class="pt" cx="196" cy="102" r="10"/><text class="pttext" x="196" y="106">4</text>
-        <circle class="pt" cx="240" cy="54" r="10"/><text class="pttext" x="240" y="58">5</text>
-        <circle class="pt" cx="228" cy="138" r="10"/><text class="pttext" x="228" y="142">6</text>
-      </svg>
-    </div>
-    <div class="panel"><h2>P-v Diagram</h2>
-      <svg viewBox="0 0 320 230">
-        <line class="axis" x1="35" y1="200" x2="305" y2="200"/><line class="axis" x1="35" y1="200" x2="35" y2="15"/>
-        <text class="axislabel" x="292" y="218">v →</text><text class="axislabel" x="8" y="26">P ↑</text>
-        <path class="seg" data-proc="p12" d="M252 178 C206 148 160 104 126 64"/>
-        <path class="seg" data-proc="p23" d="M126 64 L238 64"/>
-        <path class="seg" data-proc="p34" d="M238 64 C246 84 252 102 258 122"/>
-        <path class="seg" data-proc="p45" d="M258 122 L284 122"/>
-        <path class="seg" data-proc="p56" d="M284 122 C288 142 291 160 294 178"/>
-        <path class="seg" data-proc="p61" d="M294 178 L252 178"/>
-        <circle class="pt" cx="252" cy="178" r="10"/><text class="pttext" x="252" y="182">1</text>
-        <circle class="pt" cx="126" cy="64" r="10"/><text class="pttext" x="126" y="68">2</text>
-        <circle class="pt" cx="238" cy="64" r="10"/><text class="pttext" x="238" y="68">3</text>
-        <circle class="pt" cx="258" cy="122" r="10"/><text class="pttext" x="258" y="126">4</text>
-        <circle class="pt" cx="284" cy="122" r="10"/><text class="pttext" x="284" y="126">5</text>
-        <circle class="pt" cx="294" cy="178" r="10"/><text class="pttext" x="294" y="182">6</text>
-      </svg>
-    </div>
-  </div>
-  <p class="states"><b>State:</b> 1 = อากาศเข้า · 2 = อากาศอัด · 3 = แก๊สร้อนสุด เข้า HP turbine · 4 = ออกจาก HP turbine ที่ความดันกลาง เย็นลงบางส่วน · 5 = ถูกเผาซ้ำ อุณหภูมิกลับขึ้นใกล้ T<sub>3</sub> · 6 = ไอเสียหลัง LP turbine · q<sub>in</sub> ของวงจรนี้มีสองก้อน: ช่วง 2→3 กับช่วง 4→5 ต้องบวกกัน</p>
-</div>
-
-<!-- ================= RANKINE + REHEAT ================= -->
-<div class="cycle" id="cyc-rankine-reheat">
-  <div class="panels">
-    <div class="panel"><h2>แผนภาพระบบ (System)</h2>
-      <svg viewBox="0 0 340 210">
-        <rect class="dev" data-proc="p23" x="20" y="20" width="48" height="44" rx="8"/>
-        <text class="devtext" x="44" y="46" style="font-size:9.5px;">Boiler</text>
-        <rect class="dev" data-proc="p45" x="68" y="20" width="48" height="44" rx="8"/>
-        <text class="devtext" x="92" y="46" style="font-size:9.5px;">Reheater</text>
-        <rect class="dev" data-proc="p34" x="140" y="20" width="72" height="44" rx="8"/>
-        <text class="devtext" x="176" y="46" style="font-size:10px;">Turbine HP</text>
-        <rect class="dev" data-proc="p56" x="236" y="20" width="84" height="44" rx="8"/>
-        <text class="devtext" x="278" y="46" style="font-size:10px;">Turbine LP</text>
-        <rect class="dev" data-proc="p61" x="236" y="146" width="84" height="40" rx="8"/>
-        <text class="devtext" x="278" y="170" style="font-size:10px;">Condenser</text>
-        <rect class="dev" data-proc="p12" x="20" y="146" width="84" height="40" rx="8"/>
-        <text class="devtext" x="62" y="170" style="font-size:10px;">Pump</text>
-        <path d="M116 42 L140 42 M212 42 L236 42 M278 64 L278 146 M236 166 L104 166 M62 146 L62 64 M176 64 L176 96 L92 96 L92 64" stroke="#475569" stroke-width="3" fill="none"/>
-        <circle class="pt" cx="170" cy="166" r="9"/><text class="pttext" x="170" y="170">1</text>
-        <circle class="pt" cx="62" cy="105" r="9"/><text class="pttext" x="62" y="109">2</text>
-        <circle class="pt" cx="128" cy="42" r="9"/><text class="pttext" x="128" y="46">3</text>
-        <circle class="pt" cx="176" cy="96" r="9"/><text class="pttext" x="176" y="100">4</text>
-        <circle class="pt" cx="224" cy="42" r="9"/><text class="pttext" x="224" y="46">5</text>
-        <circle class="pt" cx="278" cy="105" r="9"/><text class="pttext" x="278" y="109">6</text>
-        <text x="86" y="204" style="fill:#94a3b8; font-size:11px;">ไอออกจาก HP turbine วนกลับเข้า reheater ใน boiler ก่อนไป LP turbine</text>
-      </svg>
-    </div>
-    <div class="panel"><h2>T-s Diagram (มีโดม)</h2>
-      <svg viewBox="0 0 320 230">
-        <line class="axis" x1="35" y1="200" x2="305" y2="200"/><line class="axis" x1="35" y1="200" x2="35" y2="15"/>
-        <text class="axislabel" x="292" y="218">s →</text><text class="axislabel" x="8" y="26">T ↑</text>
-        <path class="dome" d="M72 192 C78 115 108 58 152 50 C196 58 226 115 232 192 Z"/>
-        <path class="seg" data-proc="p12" d="M96 190 L101 180"/>
-        <path class="seg" data-proc="p23" d="M101 180 C98 128 120 82 170 62 C196 53 216 51 236 52"/>
-        <path class="seg" data-proc="p34" d="M236 52 L226 118"/>
-        <path class="seg" data-proc="p45" d="M226 118 C238 92 246 72 258 60"/>
-        <path class="seg" data-proc="p56" d="M258 60 L250 190"/>
-        <path class="seg" data-proc="p61" d="M250 190 L96 190"/>
-        <circle class="pt" cx="96" cy="190" r="10"/><text class="pttext" x="96" y="194">1</text>
-        <circle class="pt" cx="104" cy="174" r="10"/><text class="pttext" x="104" y="178">2</text>
-        <circle class="pt" cx="236" cy="52" r="10"/><text class="pttext" x="236" y="56">3</text>
-        <circle class="pt" cx="226" cy="118" r="10"/><text class="pttext" x="226" y="122">4</text>
-        <circle class="pt" cx="258" cy="60" r="10"/><text class="pttext" x="258" y="64">5</text>
-        <circle class="pt" cx="250" cy="190" r="10"/><text class="pttext" x="250" y="194">6</text>
-      </svg>
-    </div>
-    <div class="panel"><h2>P-v Diagram (มีโดม)</h2>
-      <svg viewBox="0 0 320 230">
-        <line class="axis" x1="35" y1="200" x2="305" y2="200"/><line class="axis" x1="35" y1="200" x2="35" y2="15"/>
-        <text class="axislabel" x="292" y="218">v →</text><text class="axislabel" x="8" y="26">P ↑</text>
-        <path class="dome" d="M78 192 C84 118 112 62 152 54 C192 62 220 118 226 192 Z"/>
-        <path class="seg" data-proc="p12" d="M92 190 L92 90"/>
-        <path class="seg" data-proc="p23" d="M92 90 L230 90"/>
-        <path class="seg" data-proc="p34" d="M230 90 C238 106 242 122 246 138"/>
-        <path class="seg" data-proc="p45" d="M246 138 L268 138"/>
-        <path class="seg" data-proc="p56" d="M268 138 C271 156 273 172 274 190"/>
-        <path class="seg" data-proc="p61" d="M274 190 L92 190"/>
-        <circle class="pt" cx="92" cy="190" r="10"/><text class="pttext" x="92" y="194">1</text>
-        <circle class="pt" cx="92" cy="90" r="10"/><text class="pttext" x="92" y="94">2</text>
-        <circle class="pt" cx="230" cy="90" r="10"/><text class="pttext" x="230" y="94">3</text>
-        <circle class="pt" cx="246" cy="138" r="10"/><text class="pttext" x="246" y="142">4</text>
-        <circle class="pt" cx="268" cy="138" r="10"/><text class="pttext" x="268" y="142">5</text>
-        <circle class="pt" cx="274" cy="190" r="10"/><text class="pttext" x="274" y="194">6</text>
-      </svg>
-    </div>
-  </div>
-  <p class="states"><b>State:</b> 1 = ของเหลวอิ่มตัว · 2 = ของเหลวถูกอัด · 3 = ไอ superheated ความดันสูง · 4 = ออกจาก HP turbine ที่ความดันกลาง (ยัง superheated หรือใกล้ขอบโดม) · 5 = ถูกอุ่นซ้ำใน boiler เป็น superheated อีกครั้ง · 6 = ของผสมในโดม แต่ x<sub>6</sub> สูงกว่า (แห้งกว่า) แบบขยายรวดเดียว · q<sub>in</sub> มีสองก้อน: 2→3 กับ 4→5</p>
-</div>
-
-<div class="info" id="infoBox">
-  <h3 id="infoTitle">เลือกกระบวนการด้านบน</h3>
-  <p id="infoText">กดปุ่ม 1→2, 2→3, 3→4 หรือ 4→1 เพื่อดูว่าเส้นทางช่วงนั้นเกิดอะไรขึ้นพร้อมกันในทั้ง 3 แผนภาพ หรือกด ▶ เล่นวนทีละขั้น</p>
-</div>
-
-<div class="info" style="border-color:#334155; margin-top:12px;">
-  <h3 style="color:#93c5fd;">ตัวที่เหลือ (ยังไม่ได้ทำ) รวม 4 ตัว</h3>
-  <p style="line-height:1.9;">
-    1. <b>Rankine + Regenerative</b> (Open Feedwater Heater / Mixing Chamber)<br>
-    2. <b>Cascade Refrigeration System</b><br>
-    3. <b>Multistage Compression Refrigeration with Flash Chamber</b><br>
-    4. <b>Brayton Combined</b>: Intercooling + Reheating + Regeneration
-  </p>
-</div>
-
-<p class="note">แผนภาพทุกแผ่นเป็นแบบคร่าว ๆ เพื่อเทียบตำแหน่งและทิศทางของ state เท่านั้น ไม่ใช่สเกลจริง · MEE 224 Thermal Engineering — สรุปปลายภาค</p>
-
-<script>
-const DATA = {
-  brayton: {
-    procs: ["p12","p23","p34","p41"],
-    info: {
-      p12: ["1 → 2 · Compressor (อัดอากาศ)", "ความดันและอุณหภูมิสูงขึ้นตามเส้นเกือบตั้ง (s เกือบคงที่ถ้าเป็นอุดมคติ) ใน P-v เส้นจะชันโค้งขึ้นซ้าย เครื่องต้องกินงาน w_C = h2 − h1 นี่คือช่วงเดียวที่ใส่ \"งาน\" เข้าระบบ"],
-      p23: ["2 → 3 · Combustor (เผาไหม้)", "รับความร้อน q_in ที่ความดันเกือบคงที่ ใน T-s เส้นจะไต่ขึ้นไปทางขวา อุณหภูมิพุ่งถึง T3 ซึ่งเป็นอุณหภูมิสูงสุดของวงจร (จำกัดด้วยวัสดุใบพัด turbine) h เพิ่มมากที่สุดในวงจรนี้"],
-      p34: ["3 → 4 · Turbine (ขยายตัว)", "แก๊สร้อนขยายตัว ความดันและอุณหภูมิลดลงตามเส้นเกือบตั้งใน T-s ผลิตงาน w_T = h3 − h4 งานช่วงนี้ต้องมากกว่างาน compressor ไม่อย่างนั้นวงจรไม่เหลือ w_net"],
-      p41: ["4 → 1 · Exhaust / คายความร้อน", "คายความร้อน q_out ที่ความดันเกือบคงที่ อุณหภูมิลดกลับสู่จุดเริ่มต้น ในเครื่องจริงคือการปล่อยไอเสียทิ้งแล้วดูดอากาศใหม่เข้ามา (open cycle)"]
+  <script>
+    // =========================================================================
+    // 1. KaTeX Renderer (with clean HTML fallback if CDN hasn't loaded yet)
+    // =========================================================================
+    function fallbackFormatTex(tex) {
+      let s = tex
+        .replace(/\\text\{([^}]*)\}/g, '<span style="font-style:normal">$1</span>')
+        .replace(/\\left\(/g, '(').replace(/\\right\)/g, ')')
+        .replace(/\\quad/g, ' &nbsp; ').replace(/\\;/g, ' ').replace(/\\,/g, ' ')
+        .replace(/\\eta/g, 'η').replace(/\\varepsilon/g, 'ε').replace(/\\Delta/g, 'Δ')
+        .replace(/\\approx/g, '≈').replace(/\\implies/g, '⇒').replace(/\\iff/g, '⇔')
+        .replace(/\\uparrow/g, '↑').replace(/\\downarrow/g, '↓').replace(/\\cdot/g, '·')
+        .replace(/\\dot\{Q\}/g, 'Q̇').replace(/\\dot\{m\}/g, 'ṁ')
+        .replace(/\\sqrt\{([^}]*)\}/g, '√($1)');
+      s = s.replace(/_\{([^{}]*)\}/g, '<sub>$1</sub>').replace(/_([A-Za-z0-9])/g, '<sub>$1</sub>');
+      s = s.replace(/\^\{([^{}]*)\}/g, '<sup>$1</sup>').replace(/\^([A-Za-z0-9])/g, '<sup>$1</sup>');
+      // Simple \frac{a}{b} replacement (after sub/sup braces are resolved)
+      for (let i = 0; i < 3; i++) {
+        s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '<span class="frac"><span class="frac-num">$1</span><span class="frac-den">$2</span></span>');
+      }
+      return `<span class="math-fb">${s}</span>`;
     }
-  },
-  rankine: {
-    procs: ["p12","p23","p34","p41"],
-    info: {
-      p12: ["1 → 2 · Pump (ปั๊มของเหลว)", "ของเหลวอิ่มตัวถูกอัดจากความดัน condenser ไปความดัน boiler งานปั๊ม = v_f(P2 − P1) ซึ่งเล็กมากเพราะ v_f ของของเหลวเล็ก จุด 2 เลยชิดจุด 1 เกือบเป็นจุดเดียวกันใน T-s และอุณหภูมิแทบไม่เปลี่ยน"],
-      p23: ["2 → 3 · Boiler (ต้ม + superheat)", "รับความร้อน q_in ที่ความดันคงที่ ไล่สามตอน: ของเหลวร้อนขึ้นถึงจุดเดือด → เดือดเป็นไอภายในโดม (T คงที่ เส้นแนวนอนใน T-s) → superheat ออกนอกโดมไปจุด 3, h เพิ่มมากที่สุดในวงจร"],
-      p34: ["3 → 4 · Turbine (ขยายตัว)", "s คงที่ เส้นตั้งตรงลงใน T-s จากนอกโดมทะลุเข้าในโดม ปลายทางจุด 4 เป็นของผสม ต้องเทียบ s3 กับ s_f, s_g ที่ความดัน condenser เพื่อยืนยันเฟส แล้วหา x4 ก่อนคำนวณ h4 ผลิตงาน w_T = h3 − h4"],
-      p41: ["4 → 1 · Condenser (ควบแน่น)", "คายความร้อน q_out ที่ความดันและอุณหภูมิคงที่ เส้นแนวนอนใน T-s ไอผสมควบแน่นกลับเป็นของเหลวอิ่มตัวที่จุด 1 พอดี (x กลับเป็น 0)"]
-    }
-  },
-  fridge: {
-    procs: ["p12","p23","p34","p41"],
-    info: {
-      p12: ["1 → 2 · Compressor (อัดไอ)", "ไอิ่มตัวที่จุด 1 (ขอบขวาโดม) ถูกอัด s เกือบคงที่ ข้ามไปเป็นไอ superheated ที่จุด 2 ความดันและอุณหภูมิสูงขึ้น เครื่องกินงาน w_in = h2 − h1 ซึ่งเป็น \"สิ่งที่ต้องจ่าย\" ของวงจรนี้"],
-      p23: ["2 → 3 · Condenser (คายความร้อน)", "คายความร้อน Q_H ที่ความดันคงที่ ใน P-h เป็นเส้นแนวนอนไปทางซ้าย ไล่สองตอน: ไอเย็นลงจาก superheat ถึงจุดเดือด → ควบแน่นในโดม จบที่ของเหลวอิ่มตัวจุด 3 (ขอบซ้ายโดม)"],
-      p34: ["3 → 4 · Throttling Valve (ลดความดัน)", "กระบวนการเดียวที่ไม่มีงานและไม่มีความร้อน h คงที่ h4 = h3 ใน P-h จึงเป็นเส้นตั้งตรงลง ความดันและอุณหภูมิลดฮวบ ของเหลวบางส่วนแฟลชเป็นไอ จุด 4 เป็นของผสมเย็นในโดม"],
-      p41: ["4 → 1 · Evaporator (ดูดความร้อน)", "รับความร้อน q_L จากพื้นที่ที่ต้องการทำความเย็น ที่ความดันคงที่ ใน P-h เป็นเส้นแนวนอนไปทางขวา ของผสมเดือดจนกลายเป็นไอิ่มตัวที่จุด 1 พอดี q_L คือ \"สิ่งที่อยากได้\" ของวงจร → COP = q_L / w_in"]
-    }
-  },
-  "brayton-regen": {
-    procs: ["p12","p23","p34","p45","p56","p61"],
-    info: {
-      p12: ["1 → 2 · Compressor (อัดอากาศ)", "เหมือนวงจรพื้นฐานทุกอย่าง: ความดันและอุณหภูมิสูงขึ้น กินงาน w_C = h2 − h1 ฝั่งอัดไม่เปลี่ยนเลยในวงจรนี้"],
-      p23: ["2 → 3 · Regenerator ฝั่งเย็น (รับความร้อนภายใน)", "อากาศอัดไหลผ่าน regenerator รับความร้อนจากไอเสียที่กำลังจะถูกทิ้ง อุณหภูมิสูงขึ้นโดยยังไม่เผาเชื้อเพลิงสักหยด ความร้อนก้อนนี้เป็นความร้อนหมุนเวียนภายในระบบ ห้ามนับเป็น q_in เด็ดขาด"],
-      p34: ["3 → 4 · Combustor (เผาไหม้)", "q_in นับแค่ช่วงนี้ช่วงเดียว เพราะอากาศเริ่มเผาจากจุด 3 ที่อุ่นอยู่แล้ว เชื้อเพลิงที่ต้องเติมเพื่อดันอุณหภูมิไปถึงค่าสูงสุดเท่าเดิมจึงน้อยลง นี่คือที่มาทั้งหมดของประสิทธิภาพที่เพิ่มขึ้น"],
-      p45: ["4 → 5 · Turbine (ขยายตัว)", "เหมือนพื้นฐาน: ผลิตงาน w_T = h4 − h5 ทั้งฝั่งอัดและฝั่งขยายไม่เปลี่ยน งานสุทธิของวงจรนี้จึงเท่าเดิมเป๊ะในอุดมคติ"],
-      p56: ["5 → 6 · Regenerator ฝั่งร้อน (ถ่ายความร้อน)", "ไอเสียร้อนไหลกลับผ่าน regenerator อีกด้านหนึ่ง ถ่ายความร้อนให้อากาศอัดขาไป ตัวมันเองอุณหภูมิจึงลดลงก่อนถูกทิ้ง พลังงานที่หนีออกไปกับไอเสียน้อยลงตาม"],
-      p61: ["6 → 1 · Exhaust (ทิ้งไอเสีย)", "คายความร้อนส่วนที่เหลือที่ความดันเกือบคงที่ สรุปวงจรนี้ในประโยคเดียว: w_net เท่าเดิม แต่ q_in ลดลง ประสิทธิภาพจึงเพิ่ม ขนาดของผลขึ้นกับ effectiveness ของ regenerator"]
-    }
-  },
-  "brayton-intercool": {
-    procs: ["p12","p23","p34","p45","p56","p61"],
-    info: {
-      p12: ["1 → 2 · Compressor LP (อัดขั้นที่ 1)", "อัดจากความดันบรรยากาศขึ้นไปถึงความดันกลางเท่านั้น ยังไม่ถึงความดันสูงสุด อุณหภูมิสูงขึ้นบางส่วน งานขั้นนี้คือ h2 − h1"],
-      p23: ["2 → 3 · Intercooler (ทำเย็นระหว่างขั้น)", "อากาศร้อนถูกทำให้เย็นลงที่ความดันกลางคงที่ อุณหภูมิลดกลับใกล้ T1 และ s ลดลงด้วย เส้นใน T-s จึงไหลลงทางซ้าย ใน P-v เป็นเส้นแนวนอนเพราะความดันคงที่แต่ปริมาตรหดลง"],
-      p34: ["3 → 4 · Compressor HP (อัดขั้นที่ 2)", "อัดต่อจากจุด 3 ที่เย็นและปริมาตรจำเพาะเล็ก ไปถึงความดันสูงสุด งานรวมสองขั้นน้อยกว่าอัดรวดเดียวถึงความดันเดียวกัน เพราะอากาศเย็นอัดง่ายกว่า ถ้าเย็นกลับถึง T1 และแบ่งอัตราส่วนความดันเท่ากัน จุด 4 จะอุณหภูมิเท่าจุด 2 พอดี"],
-      p45: ["4 → 5 · Combustor (เผาไหม้)", "รับความร้อน q_in ที่ความดันสูงสุดคงที่ ไปถึงอุณหภูมิสูงสุด T5 กับดักอยู่ตรงนี้: จุด 4 เย็นกว่าวงจรพื้นฐาน q_in ก้อนนี้จึงใหญ่กว่าเดิม"],
-      p56: ["5 → 6 · Turbine (ขยายตัว)", "ขยายรวดเดียวจากความดันสูงสุดกลับสู่บรรยากาศ ผลิตงาน w_T = h5 − h6 งาน turbine ไม่เปลี่ยน แต่งาน compressor รวมลดลง w_net จึงเพิ่มขึ้นและ bwr ลดลง"],
-      p61: ["6 → 1 · Exhaust (ทิ้งไอเสีย)", "คายความร้อนที่ความดันเกือบคงที่กลับสู่จุดเริ่มต้น สรุป: intercooling เพิ่ม w_net แต่ก็เพิ่ม q_in ด้วย ประสิทธิภาพล้วน ๆ อาจลดลง จึงมักใช้คู่กับ regeneration ที่ดึงไอเสียมาอุ่นจุด 4 ที่เย็นลงนี้พอดี"]
-    }
-  },
-  "brayton-reheat": {
-    procs: ["p12","p23","p34","p45","p56","p61"],
-    info: {
-      p12: ["1 → 2 · Compressor (อัดอากาศ)", "เหมือนพื้นฐาน: อัดรวดเดียวถึงความดันสูงสุด กินงาน w_C = h2 − h1 ฝั่งอัดของวงจรนี้ไม่เปลี่ยน"],
-      p23: ["2 → 3 · Combustor (เผาไหม้ครั้งแรก)", "รับความร้อนก้อนแรกที่ความดันสูงสุดคงที่ ดันอุณหภูมิถึงค่าสูงสุด T3 เป็นก้อนแรกของ q_in ทั้งหมดสองก้อน"],
-      p34: ["3 → 4 · HP Turbine (ขยายขั้นที่ 1)", "ขยายตัวแค่บางส่วน จากความดันสูงสุดลงมาถึงความดันกลาง หยุดก่อน ไม่ขยายรวดเดียวจนสุด ผลิตงานส่วนแรก h3 − h4"],
-      p45: ["4 → 5 · Reheater (เผาซ้ำ)", "แก๊สที่เย็นลงบางส่วนถูกเผาเพิ่มที่ความดันกลางคงที่ อุณหภูมิไต่กลับขึ้นไปใกล้ T3 อีกครั้ง ใน T-s เส้นจึงไต่ขึ้นทางขวา เป็นความร้อนก้อนที่สองของ q_in"],
-      p56: ["5 → 6 · LP Turbine (ขยายขั้นที่ 2)", "ขยายต่อจากความดันกลางลงสู่บรรยากาศ ผลิตงานส่วนที่สอง h5 − h6 งาน turbine รวมสองขั้นมากกว่าขยายรวดเดียว เพราะแก๊สถูกเติมความร้อนกลับไปก่อนขยายช่วงหลัง"],
-      p61: ["6 → 1 · Exhaust (ทิ้งไอเสีย)", "คายความร้อนที่ความดันเกือบคงที่ สรุป: reheating เพิ่ม w_net แต่ q_in ก็เพิ่มจากสองก้อน ประสิทธิภาพล้วน ๆ ไม่ได้ดีขึ้นเสมอไป ตัวนี้ให้งานต่อมวลมากขึ้นเป็นหลัก และคุ้มสุดเมื่อจับคู่ regeneration"]
-    }
-  },
-  "rankine-reheat": {
-    procs: ["p12","p23","p34","p45","p56","p61"],
-    info: {
-      p12: ["1 → 2 · Pump (ปั๊มของเหลว)", "เหมือนพื้นฐาน: งานปั๊ม = v_f(P2 − P1) เล็กมาก จุด 2 ชิดจุด 1 ใน T-s"],
-      p23: ["2 → 3 · Boiler (ต้ม + superheat)", "รับความร้อนก้อนแรกที่ความดันสูงคงที่ ผ่านการเดือดในโดมแล้ว superheat ออกไปจุด 3 เป็นก้อนแรกของ q_in ทั้งหมดสองก้อน"],
-      p34: ["3 → 4 · HP Turbine (ขยายขั้นที่ 1)", "s คงที่ เส้นตั้งลงใน T-s แต่หยุดที่ความดันกลางก่อน จุด 4 จึงยังเป็นไอ superheated หรืออยู่ใกล้ขอบโดม ยังไม่ทันเปียกมาก"],
-      p45: ["4 → 5 · Reheater (อุ่นซ้ำใน boiler)", "ไอถูกส่งกลับเข้า boiler อุ่นซ้ำที่ความดันกลางคงที่ อุณหภูมิไต่กลับขึ้นไปใกล้ T3 กลายเป็น superheated อีกครั้ง เป็นความร้อนก้อนที่สองของ q_in จุดนี้คือหัวใจของวงจร: ดึงไอออกจากโซนเปียกก่อนขยายต่อ"],
-      p56: ["5 → 6 · LP Turbine (ขยายขั้นที่ 2)", "s คงที่ เส้นตั้งลงทะลุเข้าโดม จบที่จุด 6 ซึ่งเป็นของผสม แต่ x6 สูงกว่า (แห้งกว่า) การขยายรวดเดียวจากจุด 3 มาก หยดน้ำน้อยลง ใบพัดสึกหรอน้อยลง และได้งานเพิ่มอีกก้อน"],
-      p61: ["6 → 1 · Condenser (ควบแน่น)", "คายความร้อน q_out ที่ความดันและอุณหภูมิคงที่ ควบแน่นกลับเป็นของเหลวอิ่มตัวที่จุด 1 เหมือนพื้นฐาน สรุป: reheat ให้งานเพิ่ม ป้องกันใบพัดจากความชื้น และประสิทธิภาพดีขึ้นเล็กน้อย q_in ต้องบวกสองก้อนเสมอ"]
-    }
-  }
-};
-const labelOf = p => p[1] + " → " + p.slice(2);
-let current = "brayton", timer = null;
 
-function renderProcBar() {
-  const bar = document.getElementById("procBar");
-  bar.innerHTML = "";
-  const play = document.createElement("button");
-  play.className = "play"; play.textContent = "▶ เล่นทีละขั้น";
-  play.onclick = togglePlay;
-  bar.appendChild(play);
-  DATA[current].procs.forEach(p => {
-    const b = document.createElement("button");
-    b.className = "proc"; b.textContent = labelOf(p); b.dataset.proc = p;
-    b.onclick = () => select(p, true);
-    bar.appendChild(b);
-  });
-}
-function clearActive() {
-  document.querySelectorAll(".seg.active, .dev.active").forEach(e => e.classList.remove("active"));
-  document.querySelectorAll(".cycle").forEach(c => c.classList.remove("dim"));
-  document.querySelectorAll(".proc.active").forEach(e => e.classList.remove("active"));
-}
-function select(p, stopTimer) {
-  if (stopTimer) stopPlay();
-  clearActive();
-  const cyc = document.getElementById("cyc-" + current);
-  cyc.classList.add("dim");
-  cyc.querySelectorAll('[data-proc="' + p + '"]').forEach(e => e.classList.add("active"));
-  document.querySelectorAll(".proc").forEach(b => { if (b.dataset.proc === p) b.classList.add("active"); });
-  const [t, x] = DATA[current].info[p];
-  document.getElementById("infoTitle").textContent = t;
-  document.getElementById("infoText").textContent = x;
-}
-function stopPlay() { if (timer) { clearInterval(timer); timer = null; } }
-function togglePlay() {
-  if (timer) { stopPlay(); return; }
-  let i = 0;
-  select(DATA[current].procs[0], false);
-  timer = setInterval(() => { i = (i + 1) % 4; select(DATA[current].procs[i], false); }, 1800);
-}
-document.querySelectorAll(".tab").forEach(t => {
-  t.onclick = () => {
-    stopPlay();
-    document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
-    t.classList.add("active");
-    current = t.dataset.cycle;
-    document.querySelectorAll(".cycle").forEach(c => c.classList.remove("show"));
-    document.getElementById("cyc-" + current).classList.add("show");
-    clearActive();
-    document.getElementById("infoTitle").textContent = "เลือกกระบวนการด้านบน";
-    document.getElementById("infoText").textContent = "กดปุ่ม 1→2, 2→3, 3→4 หรือ 4→1 เพื่อดูว่าเส้นทางช่วงนั้นเกิดอะไรขึ้นพร้อมกันในทั้ง 3 แผนภาพ หรือกด ▶ เล่นวนทีละขั้น";
-    renderProcBar();
-  };
-});
-renderProcBar();
-</script>
+    function renderTex(tex, displayMode = false) {
+      if (window.katex && typeof window.katex.renderToString === 'function') {
+        try {
+          return window.katex.renderToString(tex, {
+            displayMode,
+            throwOnError: false,
+            strict: false,
+          });
+        } catch (err) {
+          return fallbackFormatTex(tex);
+        }
+      }
+      return fallbackFormatTex(tex);
+    }
+
+    function hydrateStaticMath() {
+      document.getElementById('hdrTs').innerHTML = renderTex('T\\text{-}s');
+      document.getElementById('hdrPv').innerHTML = renderTex('P\\text{-}v / P\\text{-}h');
+      document.querySelectorAll('.math-inline').forEach((el) => {
+        const tex = el.getAttribute('data-tex');
+        if (tex) el.innerHTML = renderTex(tex, false);
+      });
+    }
+
+    window._onKatexReady = function () {
+      if (!document.getElementById('hdrTs')) return;
+      hydrateStaticMath();
+      const cycle = CYCLES[state.cycleId];
+      if (cycle) {
+        document.getElementById('panel2Title').innerHTML = renderTex(cycle.tsTitle, false);
+        document.getElementById('panel3Title').innerHTML = renderTex(cycle.pvTitle, false);
+        renderStudyContent(cycle);
+        renderComparisonTable();
+        updateSpotlightAndHighlight();
+      }
+    };
+
+    // =========================================================================
+    // 2. Color Palette by Process Role
+    // =========================================================================
+    const ROLE_COLOR = {
+      win: '#f59e0b',   // Amber: Compression / Pump (work in)
+      qin: '#f43f5e',   // Rose: Boiler / Combustor / Reheater (heat in)
+      wout: '#10b981',  // Emerald: Turbine (work out)
+      qout: '#38bdf8',  // Sky: Condenser / Cooler / Intercooler (heat out)
+      int: '#a78bfa',   // Violet: Regenerator / Expansion Valve
+    };
+
+    // =========================================================================
+    // 3. Complete Dataset for All 7 Thermodynamic Cycles (Thermodynamically Verified)
+    // =========================================================================
+    const CYCLES = {
+      brayton: {
+        id: 'brayton',
+        group: 'basic',
+        shortName: 'Brayton',
+        title: 'Ideal Brayton Cycle (วัฏจักรกังหันก๊าซ)',
+        fluid: 'ก๊าซอุดมคติ (Air-Standard)',
+        subtitle: 'วัฏจักรมาตรฐานของเครื่องยนต์กังหันก๊าซและเครื่องยนต์เจ็ต — อัดและขยายตัวแบบไอเซนโทรปิก รับและคายความร้อนที่ความดันคงที่',
+        tsTitle: 'T\\text{-}s',
+        tsHint: '1→2 และ 3→4 ดิ่งตรง (s คงที่)',
+        pvTitle: 'P\\text{-}v',
+        pvHint: '2→3 และ 4→1 แนวนอน (P คงที่)',
+        hasDomeTs: false,
+        hasDomePv: false,
+        pvXLabel: 'v',
+        pvYLabel: 'P',
+        overviewFormula: '\\eta_{\\text{th}} = 1 - \\frac{1}{r_p^{(k-1)/k}}',
+        kpis: [
+          { label: 'ประสิทธิภาพเชิงความร้อน (Cold-Air)', tex: '\\eta_{\\text{th}} = 1 - \\frac{1}{r_p^{(k-1)/k}}' },
+          { label: 'อัตราส่วนความดัน (Pressure Ratio)', tex: 'r_p = \\frac{P_2}{P_1} = \\frac{P_3}{P_4}' },
+          { label: 'งานสุทธิ (Net Work)', tex: 'w_{\\text{net}} = w_t - w_c = c_p[(T_3 - T_4) - (T_2 - T_1)]' },
+          { label: 'Back Work Ratio (BWR)', tex: '\\text{BWR} = \\frac{w_c}{w_t} = \\frac{T_2 - T_1}{T_3 - T_4}' },
+        ],
+        tips: [
+          'บนกราฟ T-s เส้นความดันคงที่ (Isobar) จะบานออกทางขวาเสมอ ทำให้ช่วง (T₃ − T₄) กว้างกว่า (T₂ − T₁) จึงได้งานสุทธิ w_net > 0',
+          'ความสัมพันธ์ไอเซนโทรปิกสำหรับก๊าซอุดมคติ (Cold-Air Standard): T₂/T₁ = T₃/T₄ = r_p^((k−1)/k) (ใช้ k = 1.4 สำหรับอากาศ)',
+          'ค่า BWR ของ Brayton สูงมาก (มักอยู่ช่วง 40%–80%) เพราะต้องอัดก๊าซที่มีปริมาตรจำเพาะสูง ต่างจาก Rankine ที่ BWR < 1%',
+          'หากโจทย์ให้ใช้ตารางอากาศ (Variable Specific Heats) ให้ใช้ P_r2/P_r1 = P₂/P₁ = r_p เพื่อหา h₂ และ h₄ แทนการใช้สูตร c_p คงที่',
+        ],
+        actualFormulas: [
+          { label: 'ประสิทธิภาพคอมเพรสเซอร์ (Compressor)', tex: '\\eta_C = \\frac{h_{2s} - h_1}{h_{2a} - h_1} \\approx \\frac{T_{2s} - T_1}{T_{2a} - T_1}' },
+          { label: 'ประสิทธิภาพกังหัน (Turbine)', tex: '\\eta_T = \\frac{h_3 - h_{4a}}{h_3 - h_{4s}} \\approx \\frac{T_3 - T_{4a}}{T_3 - T_{4s}}' },
+          { label: 'ผลของความไม่ผันกลับ (Irreversibility)', tex: 's_{2a} > s_1,\\quad s_{4a} > s_3 \\implies w_{\\text{net,act}} < w_{\\text{net,ideal}}' },
+        ],
+        procs: [
+          {
+            id: 'p12', label: '1 → 2', role: 'win', device: 'Compressor (เครื่องอัดอากาศ)',
+            cond: 'Isentropic (s = const, q = 0)',
+            formula: 'w_c = h_2 - h_1 = c_p(T_2 - T_1)',
+            desc: 'อากาศถูกอัดแบบไอเซนโทรปิก (ความดันและอุณหภูมิเพิ่มขึ้น เอนโทรปีคงที่) ต้องป้อนงาน w_c เข้าสู่ระบบ',
+            graphNote: 'T-s: ดิ่งขึ้นตรง | P-v: โค้งขึ้นซ้าย (Pv^k = C)',
+            schPath: 'M 75 186 L 75 125 L 75 64',
+            tsPath: 'M 98 184 L 98 116',
+            pvPath: 'M 225 186 Q 145 144 108 62',
+          },
+          {
+            id: 'p23', label: '2 → 3', role: 'qin', device: 'Combustion Chamber (ห้องเผาไหม้)',
+            cond: 'Isobaric (P = const, w = 0)',
+            formula: 'q_{\\text{in}} = h_3 - h_2 = c_p(T_3 - T_2)',
+            desc: 'รับความร้อนที่ความดันคงที่ อุณหภูมิพุ่งสูงสุดที่จุด 3 (T_max ถูกจำกัดด้วยวัสดุใบพัดกังหัน)',
+            graphNote: 'T-s: โค้งขึ้นขวา | P-v: แนวนอนไปขวา',
+            schPath: 'M 75 64 L 180 64 L 285 64',
+            tsPath: 'M 98 116 Q 168 86 248 44',
+            pvPath: 'M 108 62 L 222 62',
+          },
+          {
+            id: 'p34', label: '3 → 4', role: 'wout', device: 'Turbine (กังหันก๊าซ)',
+            cond: 'Isentropic (s = const, q = 0)',
+            formula: 'w_t = h_3 - h_4 = c_p(T_3 - T_4)',
+            desc: 'ก๊าซร้อนขยายตัวผ่านกังหันแบบไอเซนโทรปิก ได้งาน w_t ออกมา (ส่วนหนึ่งส่งไปขับคอมเพรสเซอร์ผ่านเพลา)',
+            graphNote: 'T-s: ดิ่งลงตรง (s คงที่) | P-v: โค้งลงขวา',
+            schPath: 'M 285 64 L 285 125 L 285 186',
+            tsPath: 'M 248 44 L 248 118',
+            pvPath: 'M 222 62 Q 252 136 296 186',
+          },
+          {
+            id: 'p41', label: '4 → 1', role: 'qout', device: 'Heat Exchanger / Exhaust (คายความร้อน)',
+            cond: 'Isobaric (P = const, w = 0)',
+            formula: 'q_{\\text{out}} = h_4 - h_1 = c_p(T_4 - T_1)',
+            desc: 'ระบายความร้อนออกที่ความดันคงที่ เพื่อลดอุณหภูมิกลับสู่สภาวะเริ่มต้นจุด 1',
+            graphNote: 'T-s: โค้งลงซ้าย | P-v: แนวนอนไปซ้าย',
+            schPath: 'M 285 186 L 180 186 L 75 186',
+            tsPath: 'M 248 118 Q 178 160 98 184',
+            pvPath: 'M 296 186 L 225 186',
+          },
+        ],
+        statesTs: [
+          { n: '1', x: 98, y: 184, dx: -14, dy: 5 },
+          { n: '2', x: 98, y: 116, dx: -14, dy: -2 },
+          { n: '3', x: 248, y: 44, dx: 10, dy: -4 },
+          { n: '4', x: 248, y: 118, dx: 12, dy: 6 },
+        ],
+        statesPv: [
+          { n: '1', x: 225, y: 186, dx: -4, dy: 16 },
+          { n: '2', x: 108, y: 62, dx: -12, dy: -6 },
+          { n: '3', x: 222, y: 62, dx: 10, dy: -6 },
+          { n: '4', x: 296, y: 186, dx: 8, dy: 14 },
+        ],
+        actualTs: [
+          { d: 'M 98 184 L 122 106', lx: 128, ly: 104, label: '2a' },
+          { d: 'M 248 44 L 274 106', lx: 280, ly: 106, label: '4a' },
+        ],
+        actualPv: [
+          { d: 'M 225 186 Q 158 140 124 62', lx: 128, ly: 54, label: '2a' },
+          { d: 'M 222 62 Q 262 132 310 186', lx: 312, ly: 178, label: '4a' },
+        ],
+        devices: [
+          { proc: 'p12', type: 'comp', x: 75, y: 125, label: 'Comp', sub: 'wᵢₙ' },
+          { proc: 'p23', type: 'heater', x: 180, y: 64, label: 'Combustor', sub: 'qᵢₙ' },
+          { proc: 'p34', type: 'turb', x: 285, y: 125, label: 'Turbine', sub: 'wₒᵤₜ' },
+          { proc: 'p41', type: 'cooler', x: 180, y: 186, label: 'Heat Exch', sub: 'qₒᵤₜ' },
+        ],
+        schStates: [
+          { n: '1', x: 75, y: 186, dx: -12, dy: 12 },
+          { n: '2', x: 75, y: 64, dx: -12, dy: -8 },
+          { n: '3', x: 285, y: 64, dx: 12, dy: -8 },
+          { n: '4', x: 285, y: 186, dx: 12, dy: 12 },
+        ],
+        shaft: { x1: 99, y1: 125, x2: 261, y2: 125 },
+      },
+
+      rankine: {
+        id: 'rankine',
+        group: 'basic',
+        shortName: 'Rankine',
+        title: 'Ideal Rankine Cycle (วัฏจักรโรงไฟฟ้าไอน้ำ)',
+        fluid: 'น้ำ / ไอน้ำ (เปลี่ยนสถานะใน Vapor Dome)',
+        subtitle: 'วัฏจักรพื้นฐานของโรงไฟฟ้าพลังความร้อน — ปั๊มอัดของเหลวอิ่มตัว (งานน้อยมาก) ต้มเดือดใน Vapor Dome และขยายตัวผ่านกังหันไอน้ำ',
+        tsTitle: 'T\\text{-}s',
+        tsHint: '2→3 มีช่วงเดือดแนวนอนใน Vapor Dome',
+        pvTitle: 'P\\text{-}v',
+        pvHint: 'ปั๊มอัดของเหลวแทบไม่เปลี่ยนปริมาตร',
+        hasDomeTs: true,
+        hasDomePv: true,
+        pvXLabel: 'v',
+        pvYLabel: 'P',
+        overviewFormula: '\\eta_{\\text{th}} = \\frac{w_t - w_p}{q_{\\text{in}}} = 1 - \\frac{h_4 - h_1}{h_3 - h_2}',
+        kpis: [
+          { label: 'ประสิทธิภาพเชิงความร้อน', tex: '\\eta_{\\text{th}} = \\frac{w_{\\text{net}}}{q_{\\text{in}}} = 1 - \\frac{q_{\\text{out}}}{q_{\\text{in}}}' },
+          { label: 'งานปั๊ม (Incompressible)', tex: 'w_p = h_2 - h_1 \\approx v_1(P_2 - P_1)' },
+          { label: 'งานกังหันไอน้ำ', tex: 'w_t = h_3 - h_4' },
+          { label: 'ความร้อนเข้าหม้อไอน้ำ', tex: 'q_{\\text{in}} = h_3 - h_2' },
+        ],
+        tips: [
+          'งานปั๊ม w_p ≈ v₁(P₂ − P₁): ระวังหน่วย! ถ้า v₁ เป็น m³/kg ต้องใส่ P เป็น kPa เพื่อให้ได้ w_p หน่วย kJ/kg แล้วจึงหา h₂ = h₁ + w_p',
+          'จุด 1 คือของเหลวอิ่มตัว (Saturated Liquid, x₁ = 0) ที่ความดันคอนเดนเซอร์ อ่านค่า h₁ = h_f และ v₁ = v_f จากตารางไอน้ำ',
+          'ช่วง 2→3 ในหม้อไอน้ำแบ่งเป็น 3 ช่วง: อุ่นของเหลว (2→2f) → เดือดที่ T คงที่แนวนอนในโดม (2f→2g) → ทำไอยิ่งยวด Superheat (2g→3)',
+          'จุด 4 มักตกอยู่ในโดม (Wet Steam) ต้องเช็คค่าคุณภาพไอ x₄ = (s₄ − s_f)/s_fg โดย s₄ = s₃ (ควรให้ x₄ ≥ 0.88–0.90 เพื่อไม่ให้ใบพัดกังหันสึกกร่อน)',
+        ],
+        actualFormulas: [
+          { label: 'ประสิทธิภาพปั๊ม (Pump)', tex: '\\eta_P = \\frac{w_{p,s}}{w_{p,a}} = \\frac{v_1(P_2 - P_1)}{h_{2a} - h_1}' },
+          { label: 'ประสิทธิภาพกังหัน (Turbine)', tex: '\\eta_T = \\frac{h_3 - h_{4a}}{h_3 - h_{4s}}' },
+          { label: 'ผลต่อคุณภาพไอขาออก', tex: 's_{4a} > s_{4s} \\implies x_{4a} > x_{4s} \\;(\\text{ไอแห้งขึ้นแต่งานลดลง})' },
+        ],
+        procs: [
+          {
+            id: 'p12', label: '1 → 2', role: 'win', device: 'Pump (ปั๊มน้ำป้อน)',
+            cond: 'Isentropic (s = const, ของเหลวอัดตัวไม่ได้)',
+            formula: 'w_p = h_2 - h_1 \\approx v_1(P_2 - P_1)',
+            desc: 'อัดของเหลวอิ่มตัวจากความดันคอนเดนเซอร์ขึ้นสู่ความดันหม้อไอน้ำ ใช้พลังงานน้อยมากเมื่อเทียบกับงานกังหัน',
+            graphNote: 'T-s: ดิ่งขึ้นสั้นๆ ที่ด้านซ้ายโดม | P-v: เกือบดิ่งขึ้น',
+            schPath: 'M 75 186 L 75 125 L 75 64',
+            tsPath: 'M 100 186 L 100 166',
+            pvPath: 'M 96 184 L 94 68',
+          },
+          {
+            id: 'p23', label: '2 → 3', role: 'qin', device: 'Boiler (หม้อไอน้ำ)',
+            cond: 'Isobaric (P = const, เดือดที่ T คงที่ในโดม)',
+            formula: 'q_{\\text{in}} = h_3 - h_2',
+            desc: 'ต้มน้ำที่ความดันคงที่จนกลายเป็นไอน้ำอิ่มตัวและไอน้ำยิ่งยวด (Superheated Vapor) ที่จุด 3',
+            graphNote: 'T-s: โค้งขึ้น → แนวนอนในโดม → โค้งขึ้น Superheat',
+            schPath: 'M 75 64 L 180 64 L 285 64',
+            tsPath: 'M 100 166 Q 112 132 135 104 L 231 104 Q 248 82 258 48',
+            pvPath: 'M 94 68 L 236 68',
+          },
+          {
+            id: 'p34', label: '3 → 4', role: 'wout', device: 'Steam Turbine (กังหันไอน้ำ)',
+            cond: 'Isentropic (s = const, q = 0)',
+            formula: 'w_t = h_3 - h_4',
+            desc: 'ไอน้ำความดันสูงขยายตัวแบบไอเซนโทรปิกเพื่อผลิตงานไฟฟ้า ความดันและอุณหภูมิลดลงจนเข้าสู่เขตไอเปียก',
+            graphNote: 'T-s: ดิ่งลงตรงเข้าโดม | P-v: โค้งลงขวาเข้าโดม',
+            schPath: 'M 285 64 L 285 125 L 285 186',
+            tsPath: 'M 258 48 L 258 186',
+            pvPath: 'M 236 68 Q 254 134 274 184',
+          },
+          {
+            id: 'p41', label: '4 → 1', role: 'qout', device: 'Condenser (เครื่องควบแน่น)',
+            cond: 'Isobaric & Isothermal ใน Vapor Dome',
+            formula: 'q_{\\text{out}} = h_4 - h_1',
+            desc: 'ควบแน่นไอน้ำเปียกที่ความดันและอุณหภูมิคงที่ จนกลายเป็นของเหลวอิ่มตัวสมบูรณ์ (x = 0) ที่จุด 1',
+            graphNote: 'T-s & P-v: เส้นตรงแนวนอนไปซ้ายภายในโดม',
+            schPath: 'M 285 186 L 180 186 L 75 186',
+            tsPath: 'M 258 186 L 100 186',
+            pvPath: 'M 274 184 L 96 184',
+          },
+        ],
+        statesTs: [
+          { n: '1', x: 100, y: 186, dx: -14, dy: 5 },
+          { n: '2', x: 100, y: 166, dx: -14, dy: -2 },
+          { n: '3', x: 258, y: 48, dx: 11, dy: -3 },
+          { n: '4', x: 258, y: 186, dx: 11, dy: 5 },
+        ],
+        statesPv: [
+          { n: '1', x: 96, y: 184, dx: -14, dy: 5 },
+          { n: '2', x: 94, y: 68, dx: -14, dy: -4 },
+          { n: '3', x: 236, y: 68, dx: 10, dy: -4 },
+          { n: '4', x: 274, y: 184, dx: 10, dy: 5 },
+        ],
+        actualTs: [
+          { d: 'M 100 186 L 109 163', lx: 118, ly: 162, label: '2a' },
+          { d: 'M 258 48 L 278 186', lx: 288, ly: 186, label: '4a' },
+        ],
+        actualPv: [
+          { d: 'M 236 68 Q 266 132 292 184', lx: 300, ly: 184, label: '4a' },
+        ],
+        devices: [
+          { proc: 'p12', type: 'pump', x: 75, y: 125, label: 'Pump', sub: 'wᵢₙ' },
+          { proc: 'p23', type: 'heater', x: 180, y: 64, label: 'Boiler', sub: 'qᵢₙ' },
+          { proc: 'p34', type: 'turb', x: 285, y: 125, label: 'Turbine', sub: 'wₒᵤₜ' },
+          { proc: 'p41', type: 'cooler', x: 180, y: 186, label: 'Condenser', sub: 'qₒᵤₜ' },
+        ],
+        schStates: [
+          { n: '1', x: 75, y: 186, dx: -12, dy: 12 },
+          { n: '2', x: 75, y: 64, dx: -12, dy: -8 },
+          { n: '3', x: 285, y: 64, dx: 12, dy: -8 },
+          { n: '4', x: 285, y: 186, dx: 12, dy: 12 },
+        ],
+      },
+
+      fridge: {
+        id: 'fridge',
+        group: 'basic',
+        shortName: 'Refrigeration',
+        title: 'Vapor-Compression Refrigeration Cycle (วัฏจักรทำความเย็น)',
+        fluid: 'สารทำความเย็น (R-134a)',
+        subtitle: 'วัฏจักรเครื่องปรับอากาศและตู้เย็น — หมุนทวนเข็มนาฬิกา ใช้ Expansion Valve ลดความดันแบบ Isenthalpic (h₃ = h₄) แทนกังหัน',
+        tsTitle: 'T\\text{-}s',
+        tsHint: '3→4 เส้นประเอียงขวา (s เพิ่ม, ไม่ผันกลับ)',
+        pvTitle: 'P\\text{-}h',
+        pvHint: '3→4 ดิ่งลงตรงเป๊ะ (h₃ = h₄)',
+        hasDomeTs: true,
+        hasDomePv: true,
+        pvIsPh: true,
+        pvXLabel: 'h',
+        pvYLabel: 'P',
+        overviewFormula: '\\text{COP}_R = \\frac{q_L}{w_{\\text{in}}} = \\frac{h_1 - h_4}{h_2 - h_1}',
+        kpis: [
+          { label: 'COP ทำความเย็น (Refrigerator)', tex: '\\text{COP}_R = \\frac{q_L}{w_{\\text{in}}} = \\frac{h_1 - h_4}{h_2 - h_1}' },
+          { label: 'COP ปั๊มความร้อน (Heat Pump)', tex: '\\text{COP}_{HP} = \\frac{q_H}{w_{\\text{in}}} = \\frac{h_2 - h_3}{h_2 - h_1} = \\text{COP}_R + 1' },
+          { label: 'สมการวาล์วลดความดัน (Throttling)', tex: 'h_3 = h_4 \\quad (\\text{Isenthalpic, } s_4 > s_3)' },
+          { label: 'ความสามารถทำความเย็น', tex: '\\dot{Q}_L = \\dot{m}(h_1 - h_4)' },
+        ],
+        tips: [
+          'จุดออกสอบยอดฮิต: Expansion Valve (3→4) เป็น Isenthalpic (h₃ = h₄) ไม่ใช่ Isentropic! ดังนั้นบนกราฟ T-s ต้องวาดเป็นเส้นประเอียงขวา (s₄ > s₃) แต่บนกราฟ P-h จะเป็นเส้นดิ่งลงตรง',
+          'จุด 1 คือ Saturated Vapor (x₁ = 1, h₁ = h_g ที่ P_evap) และจุด 3 คือ Saturated Liquid (x₃ = 0, h₃ = h_f ที่ P_cond)',
+          'จำความสัมพันธ์ COP_HP = COP_R + 1 ไว้เช็คคำตอบเสมอ (COP_HP ต้องมากกว่า 1 เสมอ)',
+          'การคิดตันความเย็น: 1 ton of refrigeration = 3.517 kW = 211 kJ/min',
+        ],
+        actualFormulas: [
+          { label: 'ประสิทธิภาพคอมเพรสเซอร์', tex: '\\eta_C = \\frac{h_{2s} - h_1}{h_{2a} - h_1}' },
+          { label: 'COP จริง (Actual)', tex: '\\text{COP}_{R,\\text{act}} = \\frac{h_1 - h_4}{h_{2a} - h_1} < \\text{COP}_{R,\\text{ideal}}' },
+        ],
+        procs: [
+          {
+            id: 'p12', label: '1 → 2', role: 'win', device: 'Compressor (คอมเพรสเซอร์)',
+            cond: 'Isentropic (s = const, q = 0)',
+            formula: 'w_{\\text{in}} = h_2 - h_1',
+            desc: 'อัดไออิ่มตัวความดันต่ำให้เป็นไอยิ่งยวดความดันและอุณหภูมิสูง (T₂ > T_H) เพื่อพร้อมระบายความร้อนทิ้ง',
+            graphNote: 'T-s: ดิ่งขึ้นตรง | P-h: โค้งขึ้นขวาตามเส้น s คงที่',
+            schPath: 'M 285 186 L 285 125 L 285 64',
+            tsPath: 'M 258 178 L 258 72',
+            pvPath: 'M 252 176 Q 270 130 286 84',
+          },
+          {
+            id: 'p23', label: '2 → 3', role: 'qout', device: 'Condenser (คอยล์ร้อน)',
+            cond: 'Isobaric (P = const, คายความร้อน q_H)',
+            formula: 'q_H = h_2 - h_3',
+            desc: 'สารทำความเย็นคายความร้อนทิ้งสู่สิ่งแวดล้อม ลดอุณหภูมิและควบแน่นเป็นของเหลวอิ่มตัวที่จุด 3',
+            graphNote: 'T-s: ลงซ้าย → แนวนอนในโดม | P-h: แนวนอนไปซ้าย',
+            schPath: 'M 285 64 L 180 64 L 75 64',
+            tsPath: 'M 258 72 Q 244 90 232 104 L 132 104',
+            pvPath: 'M 286 84 L 142 84',
+          },
+          {
+            id: 'p34', label: '3 → 4', role: 'int', device: 'Expansion Valve (วาล์วลดความดัน)',
+            cond: 'Isenthalpic (h₃ = h₄, Irreversible)',
+            formula: 'h_4 = h_3,\\quad w = 0,\\; q = 0',
+            desc: 'ลดความดันและอุณหภูมิลงอย่างฉับพลันโดยไม่ทำงานและไม่ถ่ายเทความร้อน ได้ของผสมของเหลว-ไอที่เย็นจัด',
+            graphNote: 'T-s: เส้นประเอียงขวา (s เพิ่ม) | P-h: ดิ่งลงตรงเป๊ะ!',
+            schPath: 'M 75 64 L 75 125 L 75 186',
+            tsPath: 'M 132 104 Q 146 144 162 178',
+            pvPath: 'M 142 84 L 142 176',
+            dashedTs: true,
+          },
+          {
+            id: 'p41', label: '4 → 1', role: 'qin', device: 'Evaporator (คอยล์เย็น)',
+            cond: 'Isobaric & Isothermal (ดูดความร้อน q_L)',
+            formula: 'q_L = h_1 - h_4',
+            desc: 'ดูดความร้อนจากห้องเย็น/ห้องปรับอากาศ ทำให้สารทำความเย็นเดือดระเหยเป็นไออิ่มตัวสมบูรณ์ที่จุด 1',
+            graphNote: 'T-s & P-h: เส้นตรงแนวนอนไปขวาภายในโดม',
+            schPath: 'M 75 186 L 180 186 L 285 186',
+            tsPath: 'M 162 178 L 258 178',
+            pvPath: 'M 142 176 L 252 176',
+          },
+        ],
+        statesTs: [
+          { n: '1', x: 258, y: 178, dx: 12, dy: 4 },
+          { n: '2', x: 258, y: 72, dx: 12, dy: -3 },
+          { n: '3', x: 132, y: 104, dx: -14, dy: -3 },
+          { n: '4', x: 162, y: 178, dx: -14, dy: 6 },
+        ],
+        statesPv: [
+          { n: '1', x: 252, y: 176, dx: 12, dy: 5 },
+          { n: '2', x: 286, y: 84, dx: 12, dy: -4 },
+          { n: '3', x: 142, y: 84, dx: -14, dy: -4 },
+          { n: '4', x: 142, y: 176, dx: -14, dy: 6 },
+        ],
+        actualTs: [
+          { d: 'M 258 178 L 280 62', lx: 288, ly: 60, label: '2a' },
+        ],
+        actualPv: [
+          { d: 'M 252 176 Q 282 130 304 84', lx: 310, ly: 76, label: '2a' },
+        ],
+        devices: [
+          { proc: 'p12', type: 'comp', x: 285, y: 125, label: 'Comp', sub: 'wᵢₙ' },
+          { proc: 'p23', type: 'cooler', x: 180, y: 64, label: 'Condenser', sub: 'qʜ out' },
+          { proc: 'p34', type: 'valve', x: 75, y: 125, label: 'Exp. Valve', sub: 'h₃=h₄' },
+          { proc: 'p41', type: 'heater', x: 180, y: 186, label: 'Evaporator', sub: 'qʟ in' },
+        ],
+        schStates: [
+          { n: '1', x: 285, y: 186, dx: 12, dy: 12 },
+          { n: '2', x: 285, y: 64, dx: 12, dy: -8 },
+          { n: '3', x: 75, y: 64, dx: -12, dy: -8 },
+          { n: '4', x: 75, y: 186, dx: -12, dy: 12 },
+        ],
+      },
+
+      'brayton-regen': {
+        id: 'brayton-regen',
+        group: 'mod',
+        shortName: 'Brayton + Regen',
+        title: 'Brayton Cycle with Regeneration (อุ่นอากาศด้วยไอเสีย)',
+        fluid: 'ก๊าซอุดมคติ (6 สถานะ)',
+        subtitle: 'นำความร้อนจากไอเสียกังหัน (5→6) มาอุ่นอากาศก่อนเข้าห้องเผาไหม้ (2→3) ช่วยลดเชื้อเพลิง q_in และเพิ่ม η_th โดยไม่เปลี่ยน w_net',
+        tsTitle: 'T\\text{-}s',
+        tsHint: 'เงื่อนไขสำคัญ: T₅ > T₂ เสมอ!',
+        pvTitle: 'P\\text{-}v',
+        pvHint: 'พื้นที่วงปิด (w_net) เท่าเดิม แต่ q_in ลดลง',
+        hasDomeTs: false,
+        hasDomePv: false,
+        pvXLabel: 'v',
+        pvYLabel: 'P',
+        overviewFormula: '\\varepsilon = \\frac{h_3 - h_2}{h_5 - h_2} \\approx \\frac{T_3 - T_2}{T_5 - T_2}',
+        kpis: [
+          { label: 'Effectiveness ของ Regenerator', tex: '\\varepsilon = \\frac{T_3 - T_2}{T_5 - T_2}' },
+          { label: 'ความร้อนเข้าใหม่ (ลดลง)', tex: 'q_{\\text{in}} = c_p(T_4 - T_3)' },
+          { label: 'ประสิทธิภาพเมื่อ ε = 100%', tex: '\\eta_{\\text{th,regen}} = 1 - \\left(\\frac{T_1}{T_4}\\right) r_p^{(k-1)/k}' },
+          { label: 'เงื่อนไขการใช้ Regen', tex: 'T_5 > T_2 \\quad (\\text{ใช้ได้ดีที่ } r_p \\text{ ต่ำ})' },
+        ],
+        tips: [
+          'ต้องเช็คเงื่อนไข T₅ > T₂ ก่อนเสมอ! หาก r_p สูงเกินไปจน T₂ > T₅ จะเกิดการถ่ายเทความร้อนย้อนกลับ (ประสิทธิภาพลดลงแทนที่จะเพิ่ม)',
+          'Regeneration ไม่ได้เปลี่ยน w_c หรือ w_t (ดังนั้น w_net เท่าเดิม) แต่เพิ่ม η_th ด้วยการลด q_in (จาก T₄−T₂ เหลือ T₄−T₃)',
+          'ที่ประสิทธิผลในอุดมคติ (ε = 1): T₃ = T₅ และ T₆ = T₂ (พลังงานที่ถ่ายเท q_regen = h₃−h₂ = h₅−h₆)',
+          'ข้อสังเกตสำคัญ: เมื่อใส่ Regen ที่ ε=1 ยิ่งเพิ่ม r_p ประสิทธิภาพกลับลดลง (ตรงข้ามกับ Brayton ธรรมดา)',
+        ],
+        actualFormulas: [
+          { label: 'สมดุลพลังงานใน Regenerator', tex: 'h_3 - h_2 = h_5 - h_6 \\implies T_3 - T_2 = T_5 - T_6' },
+          { label: 'อุณหภูมิอุ่นสูงสุดที่เป็นไปได้', tex: 'T_{3,\\max} = T_5 \\quad (\\text{เมื่อ } \\varepsilon = 1)' },
+        ],
+        procs: [
+          {
+            id: 'p12', label: '1 → 2', role: 'win', device: 'Compressor',
+            cond: 'Isentropic (s = const)',
+            formula: 'w_c = c_p(T_2 - T_1)',
+            desc: 'อัดอากาศความดันต่ำขึ้นสู่ความดันสูงที่ r_p ไม่สูงมาก เพื่อคงเงื่อนไขให้ T₂ < T₅',
+            graphNote: 'T-s: ดิ่งขึ้นตรง (T₂ ต่ำกว่า T₅ ชัดเจน)',
+            schPath: 'M 62 192 L 62 128 L 62 64',
+            tsPath: 'M 88 190 L 88 142',
+            pvPath: 'M 208 186 Q 144 146 108 68',
+          },
+          {
+            id: 'p23', label: '2 → 3', role: 'int', device: 'Regenerator (ฝั่งอุ่นอากาศ)',
+            cond: 'Isobaric (รับความร้อนจาก 5→6)',
+            formula: 'q_{\\text{regen}} = c_p(T_3 - T_2)',
+            desc: 'อุ่นอากาศอัดก่อนเข้าห้องเผาไหม้ โดยรับความร้อนจากไอเสียกังหัน (สูงสุดได้ไม่เกิน T₅)',
+            graphNote: 'T-s: โค้งขึ้นขวาตาม Isobar P_high จนเกือบถึงระดับ T₅',
+            schPath: 'M 62 64 L 154 64 L 154 102 L 194 64',
+            tsPath: 'M 88 142 Q 114 124 144 106',
+            pvPath: 'M 108 68 L 160 68',
+          },
+          {
+            id: 'p34', label: '3 → 4', role: 'qin', device: 'Combustion Chamber',
+            cond: 'Isobaric (ใช้เชื้อเพลิงน้อยลง)',
+            formula: 'q_{\\text{in}} = c_p(T_4 - T_3)',
+            desc: 'เผาไหม้เพิ่มอุณหภูมิจาก T₃ ไปยัง T₄ ใช้ความร้อนน้อยกว่าแบบไม่มี Regen เพราะถูกอุ่นมาแล้ว',
+            graphNote: 'T-s: โค้งขึ้นขวาช่วงสั้นลงจาก 3 ไป 4',
+            schPath: 'M 194 64 L 250 64 L 298 64',
+            tsPath: 'M 144 106 Q 196 74 248 42',
+            pvPath: 'M 160 68 L 228 68',
+          },
+          {
+            id: 'p45', label: '4 → 5', role: 'wout', device: 'Turbine',
+            cond: 'Isentropic (s = const)',
+            formula: 'w_t = c_p(T_4 - T_5)',
+            desc: 'ก๊าซร้อนขยายตัวผลิตงาน ไอเสียที่จุด 5 ยังมีอุณหภูมิสูงกว่าจุด 2 (T₅ > T₂)',
+            graphNote: 'T-s: ดิ่งลงตรง (สังเกตระดับ T₅ สูงกว่า T₂!)',
+            schPath: 'M 298 64 L 298 128 L 298 192',
+            tsPath: 'M 248 42 L 248 96',
+            pvPath: 'M 228 68 Q 260 138 298 186',
+          },
+          {
+            id: 'p56', label: '5 → 6', role: 'int', device: 'Regenerator (ฝั่งไอเสีย)',
+            cond: 'Isobaric (ส่งความร้อนให้ 2→3)',
+            formula: 'q_{\\text{regen}} = c_p(T_5 - T_6)',
+            desc: 'ไอเสียร้อนถ่ายเทความร้อนผ่านตัวแลกเปลี่ยนความร้อนให้อากาศฝั่ง 2→3 ทำให้อุณหภูมิไอเสียลดลงเป็น T₆',
+            graphNote: 'T-s: โค้งลงซ้ายตาม Isobar P_low',
+            schPath: 'M 298 192 L 154 192 L 154 154',
+            tsPath: 'M 248 96 Q 222 114 192 134',
+            pvPath: 'M 298 186 L 252 186',
+          },
+          {
+            id: 'p61', label: '6 → 1', role: 'qout', device: 'Heat Rejection (ระบายทิ้ง)',
+            cond: 'Isobaric (ความร้อนทิ้งลดลง)',
+            formula: 'q_{\\text{out}} = c_p(T_6 - T_1)',
+            desc: 'ระบายความร้อนที่เหลือออกสู่บรรยากาศเพื่อกลับสู่จุด 1 (ความร้อนทิ้งลดลงเท่ากับ q_regen)',
+            graphNote: 'T-s: โค้งลงซ้ายช่วงสั้นลงกลับจุด 1',
+            schPath: 'M 154 192 L 62 192',
+            tsPath: 'M 192 134 Q 140 164 88 190',
+            pvPath: 'M 252 186 L 208 186',
+          },
+        ],
+        statesTs: [
+          { n: '1', x: 88, y: 190, dx: -14, dy: 5 },
+          { n: '2', x: 88, y: 142, dx: -14, dy: 2 },
+          { n: '3', x: 144, y: 106, dx: -12, dy: -8 },
+          { n: '4', x: 248, y: 42, dx: 11, dy: -4 },
+          { n: '5', x: 248, y: 96, dx: 12, dy: 4 },
+          { n: '6', x: 192, y: 134, dx: 12, dy: 8 },
+        ],
+        statesPv: [
+          { n: '1', x: 208, y: 186, dx: -6, dy: 16 },
+          { n: '2', x: 108, y: 68, dx: -12, dy: -6 },
+          { n: '3', x: 160, y: 68, dx: 0, dy: -10 },
+          { n: '4', x: 228, y: 68, dx: 10, dy: -6 },
+          { n: '5', x: 298, y: 186, dx: 8, dy: 14 },
+          { n: '6', x: 252, y: 186, dx: 0, dy: 16 },
+        ],
+        extraTs: [
+          { type: 'line', x1: 88, y1: 96, x2: 248, y2: 96, stroke: '#a78bfa', dash: '4 4', opacity: 0.55 },
+          { type: 'text', x: 166, y: 90, text: 'T₅ > T₂ (q_regen)', fill: '#c4b5fd', size: 9.5 },
+        ],
+        actualTs: [
+          { d: 'M 88 190 L 106 133', lx: 112, ly: 132, label: '2a' },
+          { d: 'M 248 42 L 270 86', lx: 276, ly: 86, label: '5a' },
+        ],
+        devices: [
+          { proc: 'p12', type: 'comp', x: 62, y: 128, label: 'Comp', sub: 'wᵢₙ' },
+          { proc: 'p23', type: 'regen', x: 154, y: 128, label: 'Regen', sub: 'q_rg' },
+          { proc: 'p34', type: 'heater', x: 242, y: 64, label: 'Combust', sub: 'qᵢₙ' },
+          { proc: 'p45', type: 'turb', x: 298, y: 128, label: 'Turbine', sub: 'wₒᵤₜ' },
+          { proc: 'p61', type: 'cooler', x: 106, y: 192, label: 'Cooler', sub: 'qₒᵤₜ' },
+        ],
+        schStates: [
+          { n: '1', x: 62, y: 192, dx: -11, dy: 12 },
+          { n: '2', x: 62, y: 64, dx: -11, dy: -8 },
+          { n: '3', x: 194, y: 64, dx: 0, dy: -10 },
+          { n: '4', x: 298, y: 64, dx: 11, dy: -8 },
+          { n: '5', x: 298, y: 192, dx: 11, dy: 12 },
+          { n: '6', x: 154, y: 192, dx: 12, dy: 14 },
+        ],
+      },
+
+      'brayton-intercool': {
+        id: 'brayton-intercool',
+        group: 'mod',
+        shortName: 'Brayton + Intercool',
+        title: 'Brayton Cycle with Intercooling (อัดอากาศ 2 ขั้นพร้อมลดอุณหภูมิกลางทาง)',
+        fluid: 'ก๊าซอุดมคติ (6 สถานะ)',
+        subtitle: 'แบ่งการอัดเป็น 2 ขั้นแล้วระบายความร้อนกลางทาง (2→3) เพื่อให้ปริมาตรจำเพาะ v เล็กลง → ลดงานคอมเพรสเซอร์ w_c และเพิ่ม w_net',
+        tsTitle: 'T\\text{-}s',
+        tsHint: 'ลดอุณหภูมิ T₃ = T₁ ก่อนอัดขั้นที่ 2',
+        pvTitle: 'P\\text{-}v',
+        pvHint: 'พื้นที่แรเงา = งานอัดที่ประหยัดได้!',
+        hasDomeTs: false,
+        hasDomePv: false,
+        pvXLabel: 'v',
+        pvYLabel: 'P',
+        overviewFormula: 'P_2 = P_3 = \\sqrt{P_1 P_4} \\quad (\\text{งานอัดต่ำสุด})',
+        kpis: [
+          { label: 'ความดันขั้นกลางที่เหมาะสมที่สุด', tex: 'P_i = \\sqrt{P_1 P_4} \\iff \\frac{P_2}{P_1} = \\frac{P_4}{P_3}' },
+          { label: 'งานคอมเพรสเซอร์รวม (ลดลง)', tex: 'w_{c,\\text{total}} = c_p(T_2 - T_1) + c_p(T_4 - T_3)' },
+          { label: 'ผลต่อ w_net และ η_th', tex: 'w_{\\text{net}} \\uparrow,\\quad \\eta_{\\text{th}} \\downarrow \\;(\\text{ถ้าไม่ใส่ Regen})' },
+          { label: 'ความร้อนเข้าห้องเผาไหม้', tex: 'q_{\\text{in}} = c_p(T_5 - T_4)' },
+        ],
+        tips: [
+          'ทำไม Intercooling ลดงานอัดได้? เพราะ w_c = ∫v dP เมื่อลดอุณหภูมิที่ 2→3 ปริมาตรจำเพาะ v จะเล็กลง ทำให้งานอัดขั้น 3→4 ลดลงอย่างมาก',
+          'เงื่อนไขงานอัดรวมน้อยที่สุด: ต้องแบ่งอัตราส่วนความดันเท่ากันทั้ง 2 ขั้น (P₂/P₁ = P₄/P₃) ซึ่งได้ P_i = √(P₁·P₄) และหาก T₃ = T₁ จะได้ w_c1 = w_c2',
+          'จุดหลอกข้อสอบ! Intercooling อย่างเดียว (ไม่มี Regen) ทำให้ w_net เพิ่มขึ้น แต่ η_th มัก "ลดลง" เพราะอุณหภูมิ T₄ ต่ำลง ต้องเผาเชื้อเพลิง q_in มากขึ้น',
+          'ในทางปฏิบัติจึงนิยมใช้ Intercooling คู่กับ Regeneration เพื่อดึงประโยชน์จาก T₄ ที่ต่ำลง (ทำให้ T₆ − T₄ กว้างขึ้น รับความร้อนจากไอเสียได้มากขึ้น)',
+        ],
+        actualFormulas: [
+          { label: 'งานอัดรวมจริง (เมื่อ η_C เท่ากัน)', tex: 'w_{c,\\text{act}} = \\frac{c_p(T_{2s}-T_1) + c_p(T_{4s}-T_3)}{\\eta_C}' },
+          { label: 'งานสุทธิรวม', tex: 'w_{\\text{net}} = w_t - (w_{c1} + w_{c2})' },
+        ],
+        procs: [
+          {
+            id: 'p12', label: '1 → 2', role: 'win', device: 'LP Compressor (ขั้นความดันต่ำ)',
+            cond: 'Isentropic (P₁ → P_i)',
+            formula: 'w_{c1} = c_p(T_2 - T_1)',
+            desc: 'อัดอากาศขั้นที่ 1 จากความดัน P₁ ขึ้นสู่ความดันขั้นกลาง P_i',
+            graphNote: 'T-s: ดิ่งขึ้นจาก 1 ไป 2',
+            schPath: 'M 60 190 L 60 150',
+            tsPath: 'M 130 186 L 130 142',
+            pvPath: 'M 226 186 Q 196 158 176 126',
+          },
+          {
+            id: 'p23', label: '2 → 3', role: 'qout', device: 'Intercooler (ตัวระบายความร้อนกลาง)',
+            cond: 'Isobaric ที่ P_i (ลดกลับสู่ T₃ = T₁)',
+            formula: 'q_{\\text{inter}} = c_p(T_2 - T_3)',
+            desc: 'ระบายความร้อนออกที่ความดันคงที่ P_i เพื่อลดอุณหภูมิและปริมาตรจำเพาะของอากาศก่อนอัดขั้นที่ 2',
+            graphNote: 'T-s: โค้งลงซ้ายกลับระดับ T₁ | P-v: แนวนอนไปซ้าย',
+            schPath: 'M 60 150 L 112 128 L 60 106',
+            tsPath: 'M 130 142 Q 108 164 88 186',
+            pvPath: 'M 176 126 L 142 126',
+          },
+          {
+            id: 'p34', label: '3 → 4', role: 'win', device: 'HP Compressor (ขั้นความดันสูง)',
+            cond: 'Isentropic (P_i → P_high)',
+            formula: 'w_{c2} = c_p(T_4 - T_3)',
+            desc: 'อัดอากาศเย็นขั้นที่ 2 จาก P_i ขึ้นสู่ P_high ใช้พลังงานน้อยกว่าการอัดรวดเดียว',
+            graphNote: 'T-s: ดิ่งขึ้นจาก 3 ไป 4 (T₄ ต่ำกว่าอัดขั้นเดียว)',
+            schPath: 'M 60 106 L 60 62',
+            tsPath: 'M 88 186 L 88 134',
+            pvPath: 'M 142 126 Q 118 96 102 62',
+          },
+          {
+            id: 'p45', label: '4 → 5', role: 'qin', device: 'Combustion Chamber',
+            cond: 'Isobaric (P = P_high)',
+            formula: 'q_{\\text{in}} = c_p(T_5 - T_4)',
+            desc: 'เผาไหม้รับความร้อนที่ความดันสูงสุดจนถึง T₅ (สังเกตว่าช่วง 4→5 กว้างขึ้น จึงใช้ q_in มากขึ้น)',
+            graphNote: 'T-s: โค้งขึ้นขวาจาก 4 ไป 5 | P-v: แนวนอนไปขวา',
+            schPath: 'M 60 62 L 180 62 L 296 62',
+            tsPath: 'M 88 134 Q 166 90 250 44',
+            pvPath: 'M 102 62 L 224 62',
+          },
+          {
+            id: 'p56', label: '5 → 6', role: 'wout', device: 'Turbine',
+            cond: 'Isentropic (s = const)',
+            formula: 'w_t = c_p(T_5 - T_6)',
+            desc: 'ก๊าซร้อนขยายตัวผ่านกังหันแบบไอเซนโทรปิกเพื่อผลิตงานออก',
+            graphNote: 'T-s: ดิ่งลงตรงจาก 5 ไป 6',
+            schPath: 'M 296 62 L 296 126 L 296 190',
+            tsPath: 'M 250 44 L 250 118',
+            pvPath: 'M 224 62 Q 254 136 296 186',
+          },
+          {
+            id: 'p61', label: '6 → 1', role: 'qout', device: 'Heat Exchanger / Exhaust',
+            cond: 'Isobaric (P = P_low)',
+            formula: 'q_{\\text{out}} = c_p(T_6 - T_1)',
+            desc: 'คายความร้อนออกสู่บรรยากาศที่ความดันต่ำเพื่อกลับสู่จุด 1',
+            graphNote: 'T-s: โค้งลงซ้ายกลับจุด 1',
+            schPath: 'M 296 190 L 180 190 L 60 190',
+            tsPath: 'M 250 118 Q 192 156 130 186',
+            pvPath: 'M 296 186 L 226 186',
+          },
+        ],
+        statesTs: [
+          { n: '1', x: 130, y: 186, dx: 4, dy: 15 },
+          { n: '2', x: 130, y: 142, dx: 11, dy: -2 },
+          { n: '3', x: 88, y: 186, dx: -13, dy: 6 },
+          { n: '4', x: 88, y: 134, dx: -13, dy: -4 },
+          { n: '5', x: 250, y: 44, dx: 11, dy: -4 },
+          { n: '6', x: 250, y: 118, dx: 12, dy: 6 },
+        ],
+        statesPv: [
+          { n: '1', x: 226, y: 186, dx: -4, dy: 15 },
+          { n: '2', x: 176, y: 126, dx: 11, dy: 4 },
+          { n: '3', x: 142, y: 126, dx: -13, dy: 4 },
+          { n: '4', x: 102, y: 62, dx: -12, dy: -6 },
+          { n: '5', x: 224, y: 62, dx: 10, dy: -6 },
+          { n: '6', x: 296, y: 186, dx: 8, dy: 14 },
+        ],
+        extraTs: [
+          { type: 'line', x1: 130, y1: 142, x2: 130, y2: 108, stroke: '#94a3b8', dash: '3 3', opacity: 0.5 },
+          { type: 'text', x: 135, y: 108, text: "2' (1-stage)", fill: '#94a3b8', size: 8.5 },
+        ],
+        extraPv: [
+          { type: 'path', d: 'M 176 126 Q 154 94 138 62 L 102 62 Q 118 96 142 126 Z', fill: 'rgba(16, 185, 129, 0.16)', stroke: '#10b981', dash: '3 3' },
+          { type: 'text', x: 138, y: 92, text: 'งานที่ลดได้', fill: '#34d399', size: 8.5 },
+        ],
+        actualTs: [
+          { d: 'M 130 186 L 144 136', lx: 152, ly: 136, label: '2a' },
+          { d: 'M 88 186 L 104 126', lx: 112, ly: 126, label: '4a' },
+          { d: 'M 250 44 L 274 106', lx: 282, ly: 106, label: '6a' },
+        ],
+        devices: [
+          { proc: 'p12', type: 'compSmall', x: 60, y: 164, label: 'LP C', sub: '' },
+          { proc: 'p23', type: 'coolerSmall', x: 120, y: 128, label: 'Intercool', sub: 'qₒᵤₜ' },
+          { proc: 'p34', type: 'compSmall', x: 60, y: 90, label: 'HP C', sub: '' },
+          { proc: 'p45', type: 'heater', x: 180, y: 62, label: 'Combust', sub: 'qᵢₙ' },
+          { proc: 'p56', type: 'turb', x: 296, y: 126, label: 'Turbine', sub: 'wₒᵤₜ' },
+          { proc: 'p61', type: 'cooler', x: 180, y: 190, label: 'Heat Exch', sub: 'qₒᵤₜ' },
+        ],
+        schStates: [
+          { n: '1', x: 60, y: 190, dx: -11, dy: 12 },
+          { n: '2', x: 60, y: 142, dx: -12, dy: 3 },
+          { n: '3', x: 60, y: 112, dx: -12, dy: 3 },
+          { n: '4', x: 60, y: 62, dx: -11, dy: -8 },
+          { n: '5', x: 296, y: 62, dx: 11, dy: -8 },
+          { n: '6', x: 296, y: 190, dx: 11, dy: 12 },
+        ],
+      },
+
+      'brayton-reheat': {
+        id: 'brayton-reheat',
+        group: 'mod',
+        shortName: 'Brayton + Reheat',
+        title: 'Brayton Cycle with Reheat (ขยายตัว 2 ขั้นพร้อมอุ่นซ้ำ)',
+        fluid: 'ก๊าซอุดมคติ (6 สถานะ)',
+        subtitle: 'แบ่งกังหันเป็น 2 ขั้น แล้วอุ่นก๊าซซ้ำที่ความดันขั้นกลาง (4→5) กลับไปที่ T_max เพื่อเพิ่มงานกังหัน w_t และ w_net',
+        tsTitle: 'T\\text{-}s',
+        tsHint: 'อุ่นซ้ำ T₅ = T₃ ทำให้ T₆ สูงขึ้น',
+        pvTitle: 'P\\text{-}v',
+        pvHint: 'พื้นที่ด้านขวาขยายเพิ่ม = งานกังหันเพิ่ม!',
+        hasDomeTs: false,
+        hasDomePv: false,
+        pvXLabel: 'v',
+        pvYLabel: 'P',
+        overviewFormula: 'P_4 = P_5 = \\sqrt{P_3 P_6} \\quad (\\text{งานกังหันสูงสุด})',
+        kpis: [
+          { label: 'ความดันอุ่นซ้ำที่เหมาะสมที่สุด', tex: 'P_i = \\sqrt{P_3 P_6} \\iff \\frac{P_3}{P_4} = \\frac{P_5}{P_6}' },
+          { label: 'งานกังหันรวม (เพิ่มขึ้น)', tex: 'w_{t,\\text{total}} = c_p(T_3 - T_4) + c_p(T_5 - T_6)' },
+          { label: 'ความร้อนเข้ารวม (เพิ่มขึ้น)', tex: 'q_{\\text{in}} = c_p(T_3 - T_2) + c_p(T_5 - T_4)' },
+          { label: 'ผลต่อ w_net และ η_th', tex: 'w_{\\text{net}} \\uparrow,\\quad \\eta_{\\text{th}} \\downarrow \\;(\\text{ถ้าไม่ใส่ Regen})' },
+        ],
+        tips: [
+          'เงื่อนไขงานกังหันรวมสูงสุด: อัตราส่วนความดัน 2 ขั้นเท่ากัน (P₃/P₄ = P₅/P₆ → P_i = √(P_high·P_low)) และหาก T₅ = T₃ จะได้ w_t1 = w_t2',
+          'จุดหลอกข้อสอบ! Reheat อย่างเดียว (ไม่มี Regen) เพิ่ม w_net ได้จริง แต่ η_th มัก "ลดลง" เพราะอุณหภูมิไอเสีย T₆ สูงขึ้น ทำให้เสียความร้อนทิ้ง q_out มากขึ้น',
+          'เมื่อใช้ Reheat คู่กับ Regeneration จะได้ประสิทธิภาพสูงมาก เพราะไอเสีย T₆ ที่ร้อนขึ้นจะถูกนำกลับมาอุ่นอากาศก่อนเข้าห้องเผาไหม้ได้เยอะขึ้น!',
+        ],
+        actualFormulas: [
+          { label: 'งานกังหันรวมจริง', tex: 'w_{t,\\text{act}} = \\eta_T \\cdot c_p[(T_3 - T_{4s}) + (T_5 - T_{6s})]' },
+          { label: 'ประสิทธิภาพเชิงความร้อน', tex: '\\eta_{\\text{th}} = \\frac{w_{t1} + w_{t2} - w_c}{q_{\\text{in,1}} + q_{\\text{reheat}}}' },
+        ],
+        procs: [
+          {
+            id: 'p12', label: '1 → 2', role: 'win', device: 'Compressor',
+            cond: 'Isentropic (s = const)',
+            formula: 'w_c = c_p(T_2 - T_1)',
+            desc: 'อัดอากาศจากความดันต่ำขึ้นสู่ความดันสูงสุด P_high',
+            graphNote: 'T-s: ดิ่งขึ้นตรงจาก 1 ไป 2',
+            schPath: 'M 64 190 L 64 126 L 64 62',
+            tsPath: 'M 88 186 L 88 120',
+            pvPath: 'M 204 186 Q 138 144 102 62',
+          },
+          {
+            id: 'p23', label: '2 → 3', role: 'qin', device: 'Combustor (ห้องเผาไหม้หลัก)',
+            cond: 'Isobaric (P = P_high)',
+            formula: 'q_{\\text{in,1}} = c_p(T_3 - T_2)',
+            desc: 'เผาไหม้ที่ความดันสูงสุดจนได้อุณหภูมิ T₃ (T_max)',
+            graphNote: 'T-s: โค้งขึ้นขวาไปที่จุด 3',
+            schPath: 'M 64 62 L 180 62 L 296 62',
+            tsPath: 'M 88 120 Q 146 84 204 46',
+            pvPath: 'M 102 62 L 190 62',
+          },
+          {
+            id: 'p34', label: '3 → 4', role: 'wout', device: 'HP Turbine (กังหันความดันสูง)',
+            cond: 'Isentropic (P_high → P_i)',
+            formula: 'w_{t1} = c_p(T_3 - T_4)',
+            desc: 'ขยายตัวขั้นที่ 1 ลงสู่ความดันขั้นกลาง P_i ได้งานกังหันขั้นที่ 1',
+            graphNote: 'T-s: ดิ่งลงตรงจาก 3 ไป 4',
+            schPath: 'M 296 62 L 296 106',
+            tsPath: 'M 204 46 L 204 98',
+            pvPath: 'M 190 62 Q 210 96 226 124',
+          },
+          {
+            id: 'p45', label: '4 → 5', role: 'qin', device: 'Reheater (ห้องเผาไหม้อุ่นซ้ำ)',
+            cond: 'Isobaric ที่ P_i (อุ่นกลับ T₅ = T₃)',
+            formula: 'q_{\\text{reheat}} = c_p(T_5 - T_4)',
+            desc: 'เผาไหม้เชื้อเพลิงเพิ่มที่ความดันขั้นกลาง P_i เพื่อยกอุณหภูมิกลับขึ้นไปเท่า T_max',
+            graphNote: 'T-s: โค้งขึ้นขวากลับสู่ระดับ T₃ | P-v: แนวนอนไปขวา',
+            schPath: 'M 296 106 L 236 126 L 296 146',
+            tsPath: 'M 204 98 Q 234 72 260 46',
+            pvPath: 'M 226 124 L 268 124',
+          },
+          {
+            id: 'p56', label: '5 → 6', role: 'wout', device: 'LP Turbine (กังหันความดันต่ำ)',
+            cond: 'Isentropic (P_i → P_low)',
+            formula: 'w_{t2} = c_p(T_5 - T_6)',
+            desc: 'ขยายตัวขั้นที่ 2 จาก P_i ลงสู่ P_low ผลิตงานเพิ่มอีกมาก แต่ไอเสีย T₆ จะยังร้อนอยู่',
+            graphNote: 'T-s: ดิ่งลงตรงจาก 5 ไป 6',
+            schPath: 'M 296 146 L 296 190',
+            tsPath: 'M 260 46 L 260 110',
+            pvPath: 'M 268 124 Q 286 156 304 186',
+          },
+          {
+            id: 'p61', label: '6 → 1', role: 'qout', device: 'Heat Exchanger / Exhaust',
+            cond: 'Isobaric (P = P_low)',
+            formula: 'q_{\\text{out}} = c_p(T_6 - T_1)',
+            desc: 'ระบายความร้อนทิ้งที่ความดันต่ำกลับสู่สภาวะเริ่มต้นจุด 1',
+            graphNote: 'T-s: โค้งลงซ้ายกลับจุด 1',
+            schPath: 'M 296 190 L 180 190 L 64 190',
+            tsPath: 'M 260 110 Q 178 156 88 186',
+            pvPath: 'M 304 186 L 204 186',
+          },
+        ],
+        statesTs: [
+          { n: '1', x: 88, y: 186, dx: -14, dy: 5 },
+          { n: '2', x: 88, y: 120, dx: -14, dy: -2 },
+          { n: '3', x: 204, y: 46, dx: -4, dy: -11 },
+          { n: '4', x: 204, y: 98, dx: -13, dy: 6 },
+          { n: '5', x: 260, y: 46, dx: 11, dy: -4 },
+          { n: '6', x: 260, y: 110, dx: 12, dy: 6 },
+        ],
+        statesPv: [
+          { n: '1', x: 204, y: 186, dx: -6, dy: 15 },
+          { n: '2', x: 102, y: 62, dx: -12, dy: -6 },
+          { n: '3', x: 190, y: 62, dx: 8, dy: -6 },
+          { n: '4', x: 226, y: 124, dx: -12, dy: 8 },
+          { n: '5', x: 268, y: 124, dx: 10, dy: -4 },
+          { n: '6', x: 304, y: 186, dx: 8, dy: 14 },
+        ],
+        extraPv: [
+          { type: 'path', d: 'M 226 124 L 268 124 Q 286 156 304 186 L 254 186 Q 240 156 226 124 Z', fill: 'rgba(16, 185, 129, 0.16)', stroke: '#10b981', dash: '3 3' },
+          { type: 'text', x: 264, y: 162, text: '+งานเพิ่ม', fill: '#34d399', size: 8.5 },
+        ],
+        actualTs: [
+          { d: 'M 88 186 L 110 112', lx: 118, ly: 112, label: '2a' },
+          { d: 'M 204 46 L 220 92', lx: 226, ly: 94, label: '4a' },
+          { d: 'M 260 46 L 282 100', lx: 288, ly: 100, label: '6a' },
+        ],
+        devices: [
+          { proc: 'p12', type: 'comp', x: 64, y: 126, label: 'Comp', sub: 'wᵢₙ' },
+          { proc: 'p23', type: 'heater', x: 180, y: 62, label: 'Combust', sub: 'qᵢₙ₁' },
+          { proc: 'p34', type: 'turbSmall', x: 296, y: 90, label: 'HP T', sub: '' },
+          { proc: 'p45', type: 'heaterSmall', x: 236, y: 126, label: 'Reheat', sub: 'q_rh' },
+          { proc: 'p56', type: 'turbSmall', x: 296, y: 164, label: 'LP T', sub: '' },
+          { proc: 'p61', type: 'cooler', x: 180, y: 190, label: 'Heat Exch', sub: 'qₒᵤₜ' },
+        ],
+        schStates: [
+          { n: '1', x: 64, y: 190, dx: -11, dy: 12 },
+          { n: '2', x: 64, y: 62, dx: -11, dy: -8 },
+          { n: '3', x: 296, y: 62, dx: 11, dy: -8 },
+          { n: '4', x: 296, y: 112, dx: 13, dy: 3 },
+          { n: '5', x: 296, y: 142, dx: 13, dy: 3 },
+          { n: '6', x: 296, y: 190, dx: 11, dy: 12 },
+        ],
+      },
+
+      'rankine-reheat': {
+        id: 'rankine-reheat',
+        group: 'mod',
+        shortName: 'Rankine + Reheat',
+        title: 'Rankine Cycle with Reheat (โรงไฟฟ้าไอน้ำแบบอุ่นซ้ำ)',
+        fluid: 'น้ำ / ไอน้ำ (6 สถานะ, Vapor Dome)',
+        subtitle: 'ขยายตัวไอน้ำในกังหันความดันสูง (3→4) แล้วนำกลับไปอุ่นซ้ำในหม้อไอน้ำ (4→5) ก่อนเข้ากังหันความดันต่ำ (5→6) เพื่อป้องกันใบพัดสึกกร่อนจากหยดน้ำ',
+        tsTitle: 'T\\text{-}s',
+        tsHint: 'จุด 6 ขยับขวา → คุณภาพไอ x₆ สูงขึ้นมาก!',
+        pvTitle: 'P\\text{-}v',
+        pvHint: 'ขยายตัว 2 ขั้นที่ความดัน P_high → P_i → P_low',
+        hasDomeTs: true,
+        hasDomePv: true,
+        pvXLabel: 'v',
+        pvYLabel: 'P',
+        overviewFormula: '\\eta_{\\text{th}} = \\frac{(h_3 - h_4) + (h_5 - h_6) - w_p}{(h_3 - h_2) + (h_5 - h_4)}',
+        kpis: [
+          { label: 'ความร้อนเข้ารวม (Boiler + Reheat)', tex: 'q_{\\text{in}} = (h_3 - h_2) + (h_5 - h_4)' },
+          { label: 'งานกังหันรวม (HP + LP)', tex: 'w_t = (h_3 - h_4) + (h_5 - h_6)' },
+          { label: 'ความดันอุ่นซ้ำที่เหมาะสม', tex: 'P_{\\text{reheat}} \\approx 0.20\\text{–}0.25\\, P_{\\text{boiler}}' },
+          { label: 'ประโยชน์หลักด้านวิศวกรรม', tex: 'x_6 \\uparrow\\; (\\text{ลดความชื้น ป้องกันใบพัดสึกกร่อน})' },
+        ],
+        tips: [
+          'วัตถุประสงค์อันดับ 1 ของ Rankine Reheat คือ "เพิ่มคุณภาพไอ (x₆)" ที่ทางออกกังหันความดันต่ำ เพื่อไม่ให้หยดน้ำกระแทกใบพัดสึกกร่อน (Moisture < 10–12%)',
+          'ประโยชน์รองลงมาคือเพิ่ม η_th ได้ราว 4–5% เพราะอุณหภูมิเฉลี่ยในการรับความร้อน (T_avg,in) สูงขึ้น',
+          'อย่าลืมบวกพจน์ Reheat (h₅ − h₄) เข้าไปใน q_in ด้วย! นักศึกษามักลืมบวก q_reheat ตอนหา η_th',
+          'จุด 4 (ออก HP Turbine) มักใกล้เส้นไออิ่มตัว และจุด 5 มักถูกอุ่นกลับไปที่อุณหภูมิเท่าเดิม (T₅ = T₃)',
+        ],
+        actualFormulas: [
+          { label: 'งานกังหัน 2 ขั้นจริง', tex: 'w_{t,\\text{act}} = \\eta_{T1}(h_3 - h_{4s}) + \\eta_{T2}(h_5 - h_{6s})' },
+          { label: 'อย่าลืมอัปเดต h₄a ก่อนคิด q_reheat', tex: 'q_{\\text{reheat,act}} = h_5 - h_{4a}' },
+        ],
+        procs: [
+          {
+            id: 'p12', label: '1 → 2', role: 'win', device: 'Pump',
+            cond: 'Isentropic (s = const)',
+            formula: 'w_p = h_2 - h_1 \\approx v_1(P_2 - P_1)',
+            desc: 'อัดของเหลวอิ่มตัวจากความดันคอนเดนเซอร์ขึ้นสู่ความดันหม้อไอน้ำ',
+            graphNote: 'T-s: ดิ่งขึ้นสั้นๆ ด้านซ้ายโดม',
+            schPath: 'M 64 190 L 64 126 L 64 62',
+            tsPath: 'M 96 188 L 96 170',
+            pvPath: 'M 94 184 L 92 64',
+          },
+          {
+            id: 'p23', label: '2 → 3', role: 'qin', device: 'Boiler (หม้อไอน้ำหลัก)',
+            cond: 'Isobaric (มีช่วงเดือดแนวนอนในโดม)',
+            formula: 'q_{\\text{boiler}} = h_3 - h_2',
+            desc: 'ต้มน้ำที่ความดันสูงจนเดือดและกลายเป็นไอน้ำยิ่งยวดที่จุด 3',
+            graphNote: 'T-s: อุ่น → เดือดแนวนอนในโดม → Superheat',
+            schPath: 'M 64 62 L 180 62 L 296 62',
+            tsPath: 'M 96 170 Q 108 134 132 102 L 224 102 Q 236 78 242 48',
+            pvPath: 'M 92 64 L 200 64',
+          },
+          {
+            id: 'p34', label: '3 → 4', role: 'wout', device: 'HP Turbine (กังหันความดันสูง)',
+            cond: 'Isentropic (s₄ = s₃)',
+            formula: 'w_{t1} = h_3 - h_4',
+            desc: 'ไอน้ำขยายตัวขั้นที่ 1 ลงสู่ความดันขั้นกลาง P_reheat ก่อนที่จะเปียกเกินไป',
+            graphNote: 'T-s: ดิ่งลงตรงจาก 3 ไป 4 (ใกล้เส้นไออิ่มตัว)',
+            schPath: 'M 296 62 L 296 106',
+            tsPath: 'M 242 48 L 242 122',
+            pvPath: 'M 200 64 Q 214 94 226 122',
+          },
+          {
+            id: 'p45', label: '4 → 5', role: 'qin', device: 'Reheater (ท่ออุ่นซ้ำในหม้อไอน้ำ)',
+            cond: 'Isobaric ที่ P_reheat',
+            formula: 'q_{\\text{reheat}} = h_5 - h_4',
+            desc: 'นำไอน้ำกลับไปอุ่นซ้ำที่ความดันขั้นกลางจนกลับสู่ T₅ ≈ T₃ ทำให้เอนโทรปีขยับไปทางขวา',
+            graphNote: 'T-s: โค้งขึ้นขวาจาก 4 ไป 5',
+            schPath: 'M 296 106 L 236 126 L 296 146',
+            tsPath: 'M 242 122 Q 262 84 276 52',
+            pvPath: 'M 226 122 L 266 122',
+          },
+          {
+            id: 'p56', label: '5 → 6', role: 'wout', device: 'LP Turbine (กังหันความดันต่ำ)',
+            cond: 'Isentropic (s₆ = s₅)',
+            formula: 'w_{t2} = h_5 - h_6',
+            desc: 'ขยายตัวขั้นที่ 2 ลงสู่ความดันคอนเดนเซอร์ ได้ไอน้ำขาออกจุด 6 ที่แห้งกว่าเดิมมาก (x₆ สูง)',
+            graphNote: 'T-s: ดิ่งลงตรงใกล้ขอบขวาของโดม (ไอแห้งขึ้น)',
+            schPath: 'M 296 146 L 296 190',
+            tsPath: 'M 276 52 L 276 188',
+            pvPath: 'M 266 122 Q 282 154 294 184',
+          },
+          {
+            id: 'p61', label: '6 → 1', role: 'qout', device: 'Condenser',
+            cond: 'Isobaric & Isothermal ใน Vapor Dome',
+            formula: 'q_{\\text{out}} = h_6 - h_1',
+            desc: 'ควบแน่นไอน้ำที่ความดันคอนเดนเซอร์กลับเป็นของเหลวอิ่มตัวที่จุด 1',
+            graphNote: 'T-s & P-v: แนวนอนไปซ้ายภายในโดม',
+            schPath: 'M 296 190 L 180 190 L 64 190',
+            tsPath: 'M 276 188 L 96 188',
+            pvPath: 'M 294 184 L 94 184',
+          },
+        ],
+        statesTs: [
+          { n: '1', x: 96, y: 188, dx: -14, dy: 5 },
+          { n: '2', x: 96, y: 170, dx: -14, dy: -2 },
+          { n: '3', x: 242, y: 48, dx: -4, dy: -11 },
+          { n: '4', x: 242, y: 122, dx: -12, dy: 8 },
+          { n: '5', x: 276, y: 52, dx: 11, dy: -4 },
+          { n: '6', x: 276, y: 188, dx: 11, dy: 5 },
+        ],
+        statesPv: [
+          { n: '1', x: 94, y: 184, dx: -14, dy: 5 },
+          { n: '2', x: 92, y: 64, dx: -14, dy: -4 },
+          { n: '3', x: 200, y: 64, dx: 8, dy: -6 },
+          { n: '4', x: 226, y: 122, dx: -12, dy: 8 },
+          { n: '5', x: 266, y: 122, dx: 10, dy: -4 },
+          { n: '6', x: 294, y: 184, dx: 10, dy: 5 },
+        ],
+        extraTs: [
+          { type: 'line', x1: 242, y1: 122, x2: 242, y2: 188, stroke: '#94a3b8', dash: '3 3', opacity: 0.55 },
+          { type: 'text', x: 230, y: 202, text: "4' (เปียกกว่า)", fill: '#94a3b8', size: 8.5 },
+        ],
+        actualTs: [
+          { d: 'M 242 48 L 254 118', lx: 262, ly: 122, label: '4a' },
+          { d: 'M 276 52 L 292 188', lx: 300, ly: 188, label: '6a' },
+        ],
+        devices: [
+          { proc: 'p12', type: 'pump', x: 64, y: 126, label: 'Pump', sub: 'wᵢₙ' },
+          { proc: 'p23', type: 'heater', x: 180, y: 62, label: 'Boiler', sub: 'qᵢₙ₁' },
+          { proc: 'p34', type: 'turbSmall', x: 296, y: 90, label: 'HP T', sub: '' },
+          { proc: 'p45', type: 'heaterSmall', x: 236, y: 126, label: 'Reheat', sub: 'q_rh' },
+          { proc: 'p56', type: 'turbSmall', x: 296, y: 164, label: 'LP T', sub: '' },
+          { proc: 'p61', type: 'cooler', x: 180, y: 190, label: 'Condenser', sub: 'qₒᵤₜ' },
+        ],
+        schStates: [
+          { n: '1', x: 64, y: 190, dx: -11, dy: 12 },
+          { n: '2', x: 64, y: 62, dx: -11, dy: -8 },
+          { n: '3', x: 296, y: 62, dx: 11, dy: -8 },
+          { n: '4', x: 296, y: 112, dx: 13, dy: 3 },
+          { n: '5', x: 296, y: 142, dx: 13, dy: 3 },
+          { n: '6', x: 296, y: 190, dx: 11, dy: 12 },
+        ],
+      },
+      'rankine-regen-ofwh': {
+        id: 'rankine-regen-ofwh',
+        group: 'adv',
+        shortName: 'Rankine + Regen (OFWH)',
+        title: 'Rankine + Regenerative (Open Feedwater Heater / Mixing Chamber)',
+        fluid: 'น้ำ / ไอน้ำ (7 สถานะ, แบ่งสัดส่วนมวล y)',
+        subtitle: 'ดึงไอน้ำบางส่วน (สัดส่วน y) ออกจากกังหันมาผสมโดยตรงกับน้ำป้อนใน Open FWH เพื่ออุ่นน้ำก่อนเข้าหม้อไอน้ำ ช่วยเพิ่มอุณหภูมิเฉลี่ยรับความร้อนและเพิ่ม η_th',
+        tsTitle: 'T\\text{-}s',
+        tsHint: 'จุด 6 แบ่งมวล y มาผสมจุด 2 → จุด 3',
+        pvTitle: 'P\\text{-}v',
+        pvHint: 'มี 3 ระดับความดัน: P_boiler, P_OFWH, P_cond',
+        hasDomeTs: true,
+        hasDomePv: true,
+        pvXLabel: 'v',
+        pvYLabel: 'P',
+        overviewFormula: 'y = \\frac{h_3 - h_2}{h_6 - h_2},\\quad \\eta_{\\text{th}} = 1 - \\frac{(1-y)(h_7 - h_1)}{h_5 - h_4}',
+        kpis: [
+          { label: 'สัดส่วนไอน้ำที่ดึงออก (Mass Fraction)', tex: 'y = \\frac{\\dot{m}_6}{\\dot{m}_5} = \\frac{h_3 - h_2}{h_6 - h_2}' },
+          { label: 'งานกังหันรวม (HP + LP)', tex: 'w_t = (h_5 - h_6) + (1 - y)(h_6 - h_7)' },
+          { label: 'งานปั๊มรวม (Pump I + Pump II)', tex: 'w_{p,\\text{total}} = (1 - y)v_1(P_2 - P_1) + v_3(P_4 - P_3)' },
+          { label: 'ประสิทธิภาพเชิงความร้อน', tex: '\\eta_{\\text{th}} = \\frac{w_t - w_{p,\\text{total}}}{h_5 - h_4}' },
+        ],
+        tips: [
+          'หัวใจข้อสอบ OFWH คือสมดุลพลังงานใน Mixing Chamber: y·h₆ + (1−y)·h₂ = 1·h₃ → แก้หา y = (h₃ − h₂) / (h₆ − h₂) ก่อนเสมอ!',
+          'จุด 1 (ออก Condenser) และจุด 3 (ออก OFWH) เป็นของเหลวอิ่มตัว (Saturated Liquid, x = 0) ที่ความดัน P_cond และ P_OFWH ตามลำดับ',
+          'ระวังตัวคูณ (1 − y)! ช่วง 6→7 (LP Turbine), 7→1 (Condenser) และ 1→2 (Pump I) มีมวลไหลผ่านเพียง (1 − y) เท่านั้น ไม่ใช่ 1',
+          'Open FWH ทำหน้าที่เป็นทั้งตัวอุ่นน้ำและ Deaerator (ไล่อากาศที่ละลายในน้ำ) ในตัวเดียวกัน แต่ต้องใช้ปั๊ม 2 ตัว (Pump I และ Pump II)',
+        ],
+        actualFormulas: [
+          { label: 'งานกังหันจริงเมื่อมี η_T', tex: 'w_{t,\\text{act}} = (h_5 - h_{6a}) + (1-y)(h_{6a} - h_{7a})' },
+          { label: 'สัดส่วนมวล y ในวัฏจักรจริง', tex: 'y_{\\text{act}} = \\frac{h_3 - h_{2a}}{h_{6a} - h_{2a}}' },
+        ],
+        procs: [
+          {
+            id: 'p12', label: '1 → 2', role: 'win', device: 'Pump I (มวล 1−y)',
+            cond: 'Isentropic (P_cond → P_OFWH)',
+            formula: 'w_{p1} = (1-y)(h_2 - h_1) \\approx (1-y)v_1(P_2 - P_1)',
+            desc: 'อัดน้ำอิ่มตัวจากคอนเดนเซอร์ขึ้นสู่ความดันของ Open FWH เพื่อเตรียมผสมกับไอน้ำที่ดึงมา (มวลไหลผ่าน 1−y)',
+            graphNote: 'T-s: ดิ่งขึ้นสั้นๆ ด้านซ้ายโดมจาก P_cond → P_OFWH',
+            schPath: 'M 56 192 L 56 156 L 106 156',
+            tsPath: 'M 98 190 L 98 172',
+            pvPath: 'M 96 186 L 95 128',
+          },
+          {
+            id: 'p23', label: '2+6 → 3', role: 'int', device: 'Open FWH (Mixing Chamber)',
+            cond: 'Isobaric ที่ P_OFWH (ผสมสาย 2 กับสาย 6)',
+            formula: 'y h_6 + (1-y)h_2 = h_3 \\implies y = \\frac{h_3 - h_2}{h_6 - h_2}',
+            desc: 'ไอน้ำสัดส่วน y จากจุด 6 ผสมโดยตรงกับน้ำป้อน (1−y) จากจุด 2 ที่ความดันเดียวกันจนได้ของเหลวอิ่มตัวที่จุด 3',
+            graphNote: 'T-s: อุ่นน้ำจาก 2 ไป 3 บนเส้นของเหลวอิ่มตัว',
+            schPath: 'M 106 156 L 154 156 L 154 128 L 56 128',
+            tsPath: 'M 98 172 Q 106 156 116 144',
+            pvPath: 'M 95 128 L 106 128',
+          },
+          {
+            id: 'p34', label: '3 → 4', role: 'win', device: 'Pump II (มวลเต็ม 1)',
+            cond: 'Isentropic (P_OFWH → P_boiler)',
+            formula: 'w_{p2} = h_4 - h_3 \\approx v_3(P_4 - P_3)',
+            desc: 'อัดของเหลวอิ่มตัวมวลเต็ม (1) จาก Open FWH ขึ้นสู่ความดันสูงสุดของหม้อไอน้ำ',
+            graphNote: 'T-s: ดิ่งขึ้นสั้นๆ จากจุด 3 ไปจุด 4',
+            schPath: 'M 56 128 L 56 62',
+            tsPath: 'M 116 144 L 116 126',
+            pvPath: 'M 106 128 L 104 64',
+          },
+          {
+            id: 'p45', label: '4 → 5', role: 'qin', device: 'Boiler (มวลเต็ม 1)',
+            cond: 'Isobaric ที่ P_boiler (เดือดแนวนอนในโดม)',
+            formula: 'q_{\\text{in}} = h_5 - h_4',
+            desc: 'ต้มน้ำที่ถูกอุ่นมาแล้วจากจุด 4 จนเดือดและกลายเป็นไอน้ำยิ่งยวดที่จุด 5 ใช้ความร้อนน้อยลงที่อุณหภูมิต่ำ',
+            graphNote: 'T-s: อุ่น → เดือดแนวนอนในโดม → Superheat ถึง 5',
+            schPath: 'M 56 62 L 180 62 L 298 62',
+            tsPath: 'M 116 126 Q 124 108 136 96 L 228 96 Q 244 76 254 48',
+            pvPath: 'M 104 64 L 232 64',
+          },
+          {
+            id: 'p56', label: '5 → 6', role: 'wout', device: 'Turbine ขั้นแรก (มวลเต็ม 1)',
+            cond: 'Isentropic (P_boiler → P_OFWH)',
+            formula: 'w_{t1} = h_5 - h_6',
+            desc: 'ไอน้ำมวลเต็มขยายตัวลงสู่ความดัน P_OFWH แล้วแบ่งสัดส่วน y ออกทางข้างเข้าสู่ Open FWH',
+            graphNote: 'T-s: ดิ่งลงตรงจาก 5 ไป 6 (จุดแบ่งมวล y)',
+            schPath: 'M 298 62 L 298 118 L 154 128',
+            tsPath: 'M 254 48 L 254 144',
+            pvPath: 'M 232 64 Q 246 96 256 128',
+          },
+          {
+            id: 'p67', label: '6 → 7', role: 'wout', device: 'Turbine ขั้นหลัง (มวล 1−y)',
+            cond: 'Isentropic (P_OFWH → P_cond)',
+            formula: 'w_{t2} = (1-y)(h_6 - h_7)',
+            desc: 'ไอน้ำส่วนที่เหลือ (1−y) ขยายตัวต่อจนถึงความดันคอนเดนเซอร์เพื่อผลิตงานเพิ่ม',
+            graphNote: 'T-s: ดิ่งลงตรงต่อจาก 6 ไป 7 ในโดม',
+            schPath: 'M 298 118 L 298 192',
+            tsPath: 'M 254 144 L 254 190',
+            pvPath: 'M 256 128 Q 266 158 276 186',
+          },
+          {
+            id: 'p71', label: '7 → 1', role: 'qout', device: 'Condenser (มวล 1−y)',
+            cond: 'Isobaric & Isothermal ในโดม',
+            formula: 'q_{\\text{out}} = (1-y)(h_7 - h_1)',
+            desc: 'ควบแน่นไอน้ำส่วนที่เหลือ (1−y) กลับเป็นของเหลวอิ่มตัวที่จุด 1 (ความร้อนทิ้งลดลง)',
+            graphNote: 'T-s & P-v: แนวนอนไปซ้ายภายในโดม',
+            schPath: 'M 298 192 L 180 192 L 56 192',
+            tsPath: 'M 254 190 L 98 190',
+            pvPath: 'M 276 186 L 96 186',
+          },
+        ],
+        statesTs: [
+          { n: '1', x: 98, y: 190, dx: -13, dy: 5 },
+          { n: '2', x: 98, y: 172, dx: -13, dy: -2 },
+          { n: '3', x: 116, y: 144, dx: -13, dy: 4 },
+          { n: '4', x: 116, y: 126, dx: -13, dy: -4 },
+          { n: '5', x: 254, y: 48, dx: 11, dy: -3 },
+          { n: '6', x: 254, y: 144, dx: 12, dy: 2 },
+          { n: '7', x: 254, y: 190, dx: 12, dy: 5 },
+        ],
+        statesPv: [
+          { n: '1', x: 96, y: 186, dx: -13, dy: 5 },
+          { n: '2', x: 95, y: 128, dx: -13, dy: -4 },
+          { n: '3', x: 106, y: 128, dx: 9, dy: 12 },
+          { n: '4', x: 104, y: 64, dx: -13, dy: -4 },
+          { n: '5', x: 232, y: 64, dx: 10, dy: -4 },
+          { n: '6', x: 256, y: 128, dx: 12, dy: 2 },
+          { n: '7', x: 276, y: 186, dx: 11, dy: 5 },
+        ],
+        extraTs: [
+          { type: 'line', x1: 254, y1: 144, x2: 116, y2: 144, stroke: '#a78bfa', dash: '4 3', opacity: 0.65 },
+          { type: 'text', x: 185, y: 138, text: 'ดึงไอน้ำ (y) ไปผสมจุด 2 → 3', fill: '#c4b5fd', size: 8.8 },
+        ],
+        extraPv: [
+          { type: 'line', x1: 256, y1: 128, x2: 106, y2: 128, stroke: '#a78bfa', dash: '4 3', opacity: 0.6 },
+          { type: 'text', x: 184, y: 122, text: 'P_OFWH (สัดส่วน y)', fill: '#c4b5fd', size: 8.5 },
+        ],
+        actualTs: [
+          { d: 'M 254 48 L 266 144 L 278 190', lx: 286, ly: 186, label: '7a' },
+        ],
+        devices: [
+          { proc: 'p12', type: 'pump', x: 56, y: 162, label: 'P1', sub: '' },
+          { proc: 'p23', type: 'regen', x: 154, y: 132, label: 'OFWH', sub: 'Mix' },
+          { proc: 'p34', type: 'pump', x: 56, y: 96, label: 'P2', sub: '' },
+          { proc: 'p45', type: 'heater', x: 180, y: 62, label: 'Boiler', sub: 'qᵢₙ' },
+          { proc: 'p56', type: 'turb', x: 298, y: 126, label: 'Turbine', sub: 'y / 1−y' },
+          { proc: 'p71', type: 'cooler', x: 180, y: 192, label: 'Condenser', sub: 'qₒᵤₜ' },
+        ],
+        schStates: [
+          { n: '1', x: 56, y: 192, dx: -11, dy: 12 },
+          { n: '2', x: 106, y: 156, dx: 0, dy: 14 },
+          { n: '3', x: 96, y: 128, dx: 0, dy: -10 },
+          { n: '4', x: 56, y: 62, dx: -11, dy: -8 },
+          { n: '5', x: 298, y: 62, dx: 11, dy: -8 },
+          { n: '6', x: 236, y: 122, dx: 0, dy: -10 },
+          { n: '7', x: 298, y: 192, dx: 11, dy: 12 },
+        ],
+      },
+
+      'cascade-fridge': {
+        id: 'cascade-fridge',
+        group: 'adv',
+        shortName: 'Cascade Fridge',
+        title: 'Cascade Refrigeration System (ระบบทำความเย็นแบบซ้อน 2 วงจร)',
+        fluid: 'สารทำความเย็น 2 วงจรแยกกัน (Cycle A + Cycle B)',
+        subtitle: 'ต่อวัฏจักรทำความเย็น 2 ชุดซ้อนกันผ่าน Cascade Heat Exchanger (Condenser ล่าง = Evaporator บน) เพื่อทำความเย็นอุณหภูมิต่ำมากโดยไม่ให้อัตราส่วนความดันสูงเกินไป',
+        tsTitle: 'T\\text{-}s',
+        tsHint: 'วงจร B (บน) รับความร้อนจากวงจร A (ล่าง)',
+        pvTitle: 'P\\text{-}h',
+        pvHint: '2 วงจรซ้อนกัน ลดงานอัดและเพิ่ม q_L',
+        hasDomeTs: true,
+        hasDomePv: true,
+        pvIsPh: true,
+        pvXLabel: 'h',
+        pvYLabel: 'P',
+        overviewFormula: '\\frac{\\dot{m}_A}{\\dot{m}_B} = \\frac{h_5 - h_8}{h_2 - h_3},\\quad \\text{COP}_R = \\frac{\\dot{m}_A(h_1 - h_4)}{\\dot{W}_{cA} + \\dot{W}_{cB}}',
+        kpis: [
+          { label: 'อัตราส่วนอัตราการไหลมวล (HX Balance)', tex: '\\frac{\\dot{m}_A}{\\dot{m}_B} = \\frac{h_5 - h_8}{h_2 - h_3}' },
+          { label: 'ความสามารถทำความเย็น (วงจรล่าง A)', tex: '\\dot{Q}_L = \\dot{m}_A(h_1 - h_4)' },
+          { label: 'กำลังคอมเพรสเซอร์รวม (A + B)', tex: '\\dot{W}_{\\text{in}} = \\dot{m}_A(h_2 - h_1) + \\dot{m}_B(h_6 - h_5)' },
+          { label: 'COP รวมของระบบ Cascade', tex: '\\text{COP}_R = \\frac{\\dot{Q}_L}{\\dot{W}_{\\text{in}}}' },
+        ],
+        tips: [
+          'สมการออกสอบอันดับ 1: สมดุลพลังงานที่ Cascade Heat Exchanger (ถือว่าหุ้มฉนวน): ṁ_A(h₂ − h₃) = ṁ_B(h₅ − h₈) → หาอัตราส่วน ṁ_A / ṁ_B',
+          'สารทำความเย็นในวงจร A และวงจร B ไม่ผสมกัน! จึงสามารถเลือกใช้สารทำความเย็นคนละชนิดให้เหมาะกับช่วงอุณหภูมิของแต่ละชั้นได้',
+          'ข้อดีเมื่อเทียบกับวงจรเดียว: ลดงานคอมเพรสเซอร์รวม (W_in ↓) และเพิ่มพื้นที่ทำความเย็น (Q_L ↑) ทำให้ COP สูงขึ้นอย่างชัดเจน',
+          'อย่าสับสนเลขจุด: วงจรล่าง A (1→2→3→4) อยู่ที่อุณหภูมิต่ำ ส่วนวงจรบน B (5→6→7→8) อยู่ที่อุณหภูมิสูงกว่า',
+        ],
+        actualFormulas: [
+          { label: 'กำลังคอมเพรสเซอร์จริงทั้ง 2 ตัว', tex: '\\dot{W}_{\\text{in,act}} = \\dot{m}_A\\frac{h_{2s}-h_1}{\\eta_{CA}} + \\dot{m}_B\\frac{h_{6s}-h_5}{\\eta_{CB}}' },
+          { label: 'หมายเหตุ HX จริง', tex: 'T_3 > T_8 \\;(\\text{ต้องมี } \\Delta T \\text{ เพื่อให้ความร้อนถ่ายเทได้})' },
+        ],
+        procs: [
+          {
+            id: 'p12', label: '1 → 2 (A)', role: 'win', device: 'Comp A (วงจรล่าง)',
+            cond: 'Isentropic (P_evap → P_int)',
+            formula: '\\dot{W}_{cA} = \\dot{m}_A(h_2 - h_1)',
+            desc: 'อัดสารทำความเย็นวงจรล่าง (Cycle A) จากความดันอีวาพอเรเตอร์ขึ้นสู่ความดันขั้นกลาง',
+            graphNote: 'T-s: ดิ่งขึ้นจาก 1 ไป 2 | P-h: โค้งขึ้นขวา',
+            schPath: 'M 294 216 L 294 148',
+            tsPath: 'M 256 190 L 256 130',
+            pvPath: 'M 250 188 Q 264 162 276 136',
+          },
+          {
+            id: 'p23', label: '2 → 3 (A)', role: 'int', device: 'Cascade HX (Condenser A)',
+            cond: 'Isobaric ที่ P_int (คายความร้อนให้วงจร B)',
+            formula: '\\dot{Q}_{\\text{HX}} = \\dot{m}_A(h_2 - h_3)',
+            desc: 'วงจรล่าง A คายความร้อนควบแน่นเป็นของเหลวอิ่มตัวที่จุด 3 โดยส่งความร้อนทั้งหมดให้วงจรบน B',
+            graphNote: 'T-s & P-h: แนวนอนไปซ้ายระดับกลาง (ติดกับ 8→5)',
+            schPath: 'M 294 148 L 180 140 L 66 148',
+            tsPath: 'M 256 130 L 122 130',
+            pvPath: 'M 276 136 L 128 136',
+          },
+          {
+            id: 'p34', label: '3 → 4 (A)', role: 'int', device: 'Exp. Valve A',
+            cond: 'Isenthalpic (h₃ = h₄)',
+            formula: 'h_4 = h_3',
+            desc: 'ลดความดันสารทำความเย็นวงจรล่าง A ลงสู่ความดันต่ำสุดในห้องเย็น',
+            graphNote: 'T-s: เส้นประเอียงขวา | P-h: ดิ่งลงตรง',
+            schPath: 'M 66 148 L 66 216',
+            tsPath: 'M 122 130 Q 134 162 146 190',
+            pvPath: 'M 128 136 L 128 188',
+            dashedTs: true,
+          },
+          {
+            id: 'p41', label: '4 → 1 (A)', role: 'qin', device: 'Evaporator A (ห้องเย็น)',
+            cond: 'Isobaric & Isothermal (รับ q_L)',
+            formula: '\\dot{Q}_L = \\dot{m}_A(h_1 - h_4)',
+            desc: 'ดูดความร้อนจากพื้นที่แช่แข็ง/ห้องเย็นอุณหภูมิต่ำมากจนระเหยเป็นไออิ่มตัวที่จุด 1',
+            graphNote: 'T-s & P-h: แนวนอนไปขวาด้านล่างสุด',
+            schPath: 'M 66 216 L 180 216 L 294 216',
+            tsPath: 'M 146 190 L 256 190',
+            pvPath: 'M 128 188 L 250 188',
+          },
+          {
+            id: 'p56', label: '5 → 6 (B)', role: 'win', device: 'Comp B (วงจรบน)',
+            cond: 'Isentropic (P_int → P_cond)',
+            formula: '\\dot{W}_{cB} = \\dot{m}_B(h_6 - h_5)',
+            desc: 'อัดสารทำความเย็นวงจรบน (Cycle B) จากความดันขั้นกลางขึ้นสู่ความดันคอนเดนเซอร์',
+            graphNote: 'T-s: ดิ่งขึ้นจาก 5 ไป 6 | P-h: โค้งขึ้นขวา',
+            schPath: 'M 294 110 L 294 42',
+            tsPath: 'M 244 122 L 244 68',
+            pvPath: 'M 252 128 Q 268 104 282 80',
+          },
+          {
+            id: 'p67', label: '6 → 7 (B)', role: 'qout', device: 'Condenser B (คอยล์ร้อน)',
+            cond: 'Isobaric ที่ P_cond (ระบาย q_H ทิ้ง)',
+            formula: '\\dot{Q}_H = \\dot{m}_B(h_6 - h_7)',
+            desc: 'ระบายความร้อนทั้งหมดของระบบทิ้งสู่สิ่งแวดล้อมภายนอกจนควบแน่นเป็นของเหลวอิ่มตัวที่จุด 7',
+            graphNote: 'T-s & P-h: แนวนอนไปซ้ายด้านบนสุด',
+            schPath: 'M 294 42 L 180 42 L 66 42',
+            tsPath: 'M 244 68 Q 232 78 220 86 L 146 86',
+            pvPath: 'M 282 80 L 146 80',
+          },
+          {
+            id: 'p78', label: '7 → 8 (B)', role: 'int', device: 'Exp. Valve B',
+            cond: 'Isenthalpic (h₇ = h₈)',
+            formula: 'h_8 = h_7',
+            desc: 'ลดความดันสารทำความเย็นวงจรบน B ลงสู่ความดันขั้นกลางเพื่อเข้าสู่ Cascade HX',
+            graphNote: 'T-s: เส้นประเอียงขวา | P-h: ดิ่งลงตรง',
+            schPath: 'M 66 42 L 66 110',
+            tsPath: 'M 146 86 Q 156 106 164 122',
+            pvPath: 'M 146 80 L 146 128',
+            dashedTs: true,
+          },
+          {
+            id: 'p85', label: '8 → 5 (B)', role: 'int', device: 'Cascade HX (Evaporator B)',
+            cond: 'Isobaric ที่ P_int (รับความร้อนจากวงจร A)',
+            formula: '\\dot{Q}_{\\text{HX}} = \\dot{m}_B(h_5 - h_8)',
+            desc: 'รับความร้อนจาก Condenser ของวงจรล่าง A จนระเหยเป็นไออิ่มตัวที่จุด 5',
+            graphNote: 'T-s & P-h: แนวนอนไปขวาระดับกลาง',
+            schPath: 'M 66 110 L 180 116 L 294 110',
+            tsPath: 'M 164 122 L 244 122',
+            pvPath: 'M 146 128 L 252 128',
+          },
+        ],
+        statesTs: [
+          { n: '1', x: 256, y: 190, dx: 12, dy: 4 },
+          { n: '2', x: 256, y: 130, dx: 12, dy: 6 },
+          { n: '3', x: 122, y: 130, dx: -13, dy: 4 },
+          { n: '4', x: 146, y: 190, dx: -12, dy: 6 },
+          { n: '5', x: 244, y: 122, dx: 11, dy: -6 },
+          { n: '6', x: 244, y: 68, dx: 12, dy: -3 },
+          { n: '7', x: 146, y: 86, dx: -13, dy: -3 },
+          { n: '8', x: 164, y: 122, dx: -10, dy: -7 },
+        ],
+        statesPv: [
+          { n: '1', x: 250, y: 188, dx: 11, dy: 5 },
+          { n: '2', x: 276, y: 136, dx: 12, dy: 6 },
+          { n: '3', x: 128, y: 136, dx: -13, dy: 5 },
+          { n: '4', x: 128, y: 188, dx: -13, dy: 5 },
+          { n: '5', x: 252, y: 128, dx: 12, dy: -6 },
+          { n: '6', x: 282, y: 80, dx: 12, dy: -3 },
+          { n: '7', x: 146, y: 80, dx: -13, dy: -3 },
+          { n: '8', x: 146, y: 128, dx: -12, dy: -6 },
+        ],
+        devices: [
+          { proc: 'p67', type: 'cooler', x: 180, y: 42, label: 'Cond B', sub: 'qʜ' },
+          { proc: 'p56', type: 'compSmall', x: 294, y: 76, label: 'Comp B', sub: '' },
+          { proc: 'p78', type: 'valve', x: 66, y: 76, label: 'Valve B', sub: '' },
+          { proc: 'p23', type: 'regen', x: 180, y: 128, label: 'Cascade', sub: 'HX' },
+          { proc: 'p12', type: 'compSmall', x: 294, y: 182, label: 'Comp A', sub: '' },
+          { proc: 'p34', type: 'valve', x: 66, y: 182, label: 'Valve A', sub: '' },
+          { proc: 'p41', type: 'heater', x: 180, y: 216, label: 'Evap A', sub: 'qʟ' },
+        ],
+        schStates: [
+          { n: '1', x: 294, y: 216, dx: 11, dy: 11 },
+          { n: '2', x: 294, y: 148, dx: 12, dy: 5 },
+          { n: '3', x: 66, y: 148, dx: -12, dy: 5 },
+          { n: '4', x: 66, y: 216, dx: -11, dy: 11 },
+          { n: '5', x: 294, y: 110, dx: 12, dy: -5 },
+          { n: '6', x: 294, y: 42, dx: 11, dy: -8 },
+          { n: '7', x: 66, y: 42, dx: -11, dy: -8 },
+          { n: '8', x: 66, y: 110, dx: -12, dy: -5 },
+        ],
+      },
+
+      'multistage-flash': {
+        id: 'multistage-flash',
+        group: 'adv',
+        shortName: 'Multistage + Flash',
+        title: 'Multistage Compression Refrigeration with Flash Chamber',
+        fluid: 'สารทำความเย็นชนิดเดียว (9 สถานะ, แยกไอสัดส่วน x)',
+        subtitle: 'ใช้สารทำความเย็นชนิดเดียวกัน แบ่งอัด 2 ขั้นพร้อม Flash Chamber แยกแฟลชก๊าซ (สัดส่วน x) ไปผสมลดอุณหภูมิก่อนอัดขั้นที่ 2 และส่งเฉพาะของเหลวอิ่มตัว (1−x) ไปทำความเย็น',
+        tsTitle: 'T\\text{-}s',
+        tsHint: 'จุด 6 แยกเป็นไอ (3, มวล x) + เหลว (7, มวล 1−x)',
+        pvTitle: 'P\\text{-}h',
+        pvHint: 'จุด 9 อยู่ระหว่าง 3 กับ 2 (ผสมลดอุณหภูมิ!)',
+        hasDomeTs: true,
+        hasDomePv: true,
+        pvIsPh: true,
+        pvXLabel: 'h',
+        pvYLabel: 'P',
+        overviewFormula: 'x = \\frac{h_6 - h_7}{h_3 - h_7},\\quad h_9 = x h_3 + (1-x) h_2',
+        kpis: [
+          { label: 'สัดส่วนแฟลชก๊าซ (Quality ที่จุด 6)', tex: 'x = x_6 = \\frac{h_6 - h_7}{h_3 - h_7} = \\frac{h_5 - h_{f,i}}{h_{fg,i}}' },
+          { label: 'เอนทัลปีหลังห้องผสม (Mixing Chamber)', tex: 'h_9 = x h_3 + (1 - x) h_2' },
+          { label: 'ความร้อนทำความเย็น (มวล 1−x)', tex: 'q_L = (1 - x)(h_1 - h_8)' },
+          { label: 'งานอัดรวม & COP', tex: 'w_{\\text{in}} = (1-x)(h_2 - h_1) + (h_4 - h_9),\\; \\text{COP}_R = \\frac{q_L}{w_{\\text{in}}}' },
+        ],
+        tips: [
+          'ต่างจาก Cascade ตรงที่ใช้ "สารทำความเย็นชนิดเดียวกัน" และแทนที่จะใช้ HX แยกวงจร จะใช้ Flash Chamber + Mixing Chamber ผสมกันโดยตรง!',
+          'สัดส่วนมวลที่แยกใน Flash Chamber คือค่า Quality x₆ ของจุด 6 เลย! (โดย h₆ = h₅) → ไออิ่มตัวสัดส่วน x ไปจุด 3, ของเหลวอิ่มตัวสัดส่วน (1−x) ไปจุด 7',
+          'ขั้นตอนทำโจทย์ 4 สเต็ป: (1) หา x = (h₅−h₇)/(h₃−h₇) → (2) หา h₉ = x·h₃ + (1−x)·h₂ → (3) หา s₉ เพื่อลากไอเซนโทรปิกไปหา h₄ → (4) คิด q_L และ w_in อย่าลืมคูณ (1−x) ในฝั่งความดันต่ำ!',
+          'การแยกแฟลชก๊าซออกก่อนเข้าอีวาพอเรเตอร์ ทำให้ของเหลวเข้าอีวาพอเรเตอร์เย็นจัด (h₈ = h₇ < h₅) และลดงานอัดใน HP Compressor ได้มาก',
+        ],
+        actualFormulas: [
+          { label: 'งานอัดรวมจริง (LP + HP)', tex: 'w_{\\text{in,act}} = (1-x)(h_{2a} - h_1) + (h_{4a} - h_{9a})' },
+          { label: 'อย่าลืมใช้ h₂a หา h₉a', tex: 'h_{9a} = x h_3 + (1-x) h_{2a}' },
+        ],
+        procs: [
+          {
+            id: 'p12', label: '1 → 2', role: 'win', device: 'LP Compressor (มวล 1−x)',
+            cond: 'Isentropic (P_evap → P_flash)',
+            formula: 'w_{c1} = (1-x)(h_2 - h_1)',
+            desc: 'อัดไออิ่มตัวจากอีวาพอเรเตอร์ (มวล 1−x) ขึ้นสู่ความดันขั้นกลาง P_flash',
+            graphNote: 'T-s: ดิ่งขึ้นจาก 1 ไป 2 | P-h: โค้งขึ้นขวา',
+            schPath: 'M 294 212 L 294 140',
+            tsPath: 'M 254 188 L 254 126',
+            pvPath: 'M 252 186 Q 266 160 278 134',
+          },
+          {
+            id: 'p29', label: '2+3 → 9', role: 'int', device: 'Mixing Chamber (ลดอุณหภูมิไอ)',
+            cond: 'Isobaric ที่ P_flash (ผสม 2 กับ 3)',
+            formula: 'h_9 = x h_3 + (1-x) h_2',
+            desc: 'ไออัดร้อนจากจุด 2 (1−x) ผสมกับไออิ่มตัวเย็นจุด 3 (x) จาก Flash Chamber ได้ไอก่อนอัดขั้น 2 ที่เย็นลง (จุด 9)',
+            graphNote: 'T-s & P-h: เลื่อนซ้ายจากจุด 2 มายังจุด 9',
+            schPath: 'M 294 140 L 216 128 L 294 114',
+            tsPath: 'M 254 126 L 238 132',
+            pvPath: 'M 278 134 L 262 134',
+          },
+          {
+            id: 'p94', label: '9 → 4', role: 'win', device: 'HP Compressor (มวลเต็ม 1)',
+            cond: 'Isentropic (P_flash → P_cond)',
+            formula: 'w_{c2} = h_4 - h_9',
+            desc: 'อัดไอมวลเต็ม (1) ที่ถูกทำให้เย็นลงแล้วจากจุด 9 ขึ้นสู่ความดันคอนเดนเซอร์ ใช้พลังงานน้อยลง',
+            graphNote: 'T-s: ดิ่งขึ้นจาก 9 ไป 4 | P-h: โค้งขึ้นขวา',
+            schPath: 'M 294 114 L 294 46',
+            tsPath: 'M 238 132 L 238 66',
+            pvPath: 'M 262 134 Q 278 106 292 80',
+          },
+          {
+            id: 'p45', label: '4 → 5', role: 'qout', device: 'Condenser (มวลเต็ม 1)',
+            cond: 'Isobaric ที่ P_cond (ระบาย q_H)',
+            formula: 'q_H = h_4 - h_5',
+            desc: 'ระบายความร้อนทิ้งจนสารทำความเย็นควบแน่นเป็นของเหลวอิ่มตัวที่จุด 5',
+            graphNote: 'T-s & P-h: แนวนอนไปซ้ายถึงเส้นของเหลวอิ่มตัว 5',
+            schPath: 'M 294 46 L 180 46 L 66 46',
+            tsPath: 'M 238 66 Q 226 78 214 86 L 146 86',
+            pvPath: 'M 292 80 L 146 80',
+          },
+          {
+            id: 'p56', label: '5 → 6 → 3,7', role: 'int', device: 'HP Valve + Flash Chamber',
+            cond: 'Isenthalpic (h₅ = h₆) แล้วแยกเฟส 3 (x) / 7 (1−x)',
+            formula: 'h_6 = h_5,\\quad x = \\frac{h_6 - h_7}{h_3 - h_7}',
+            desc: 'ลดความดันเข้า Flash Chamber แล้วแยกไออิ่มตัวจุด 3 (สัดส่วน x) ไป Mixing Chamber และของเหลวอิ่มตัวจุด 7 (1−x) ลงด้านล่าง',
+            graphNote: 'P-h: ดิ่งลง 5→6 แล้วแยกซ้ายไป 7 และขวาไป 3',
+            schPath: 'M 66 46 L 66 128 L 136 128',
+            tsPath: 'M 146 86 Q 156 110 166 132',
+            pvPath: 'M 146 80 L 146 134',
+            dashedTs: true,
+          },
+          {
+            id: 'p78', label: '7 → 8 → 1', role: 'qin', device: 'LP Valve + Evaporator (มวล 1−x)',
+            cond: 'h₇ = h₈ แล้วดูดความร้อน q_L ที่ P_evap',
+            formula: 'q_L = (1-x)(h_1 - h_8),\\quad h_8 = h_7',
+            desc: 'ของเหลวอิ่มตัวจุด 7 ลดความดันผ่านวาล์วขั้น 2 ไปจุด 8 แล้วดูดความร้อนในอีวาพอเรเตอร์จนกลายเป็นไออิ่มตัวที่จุด 1',
+            graphNote: 'P-h: ดิ่งลง 7→8 (ซ้ายกว่าเดิม!) แล้วแนวนอนไป 1',
+            schPath: 'M 66 128 L 66 212 L 294 212',
+            tsPath: 'M 122 132 Q 130 162 138 188 L 254 188',
+            pvPath: 'M 124 134 L 124 186 L 252 186',
+          },
+        ],
+        statesTs: [
+          { n: '1', x: 254, y: 188, dx: 12, dy: 4 },
+          { n: '2', x: 254, y: 126, dx: 12, dy: -2 },
+          { n: '9', x: 238, y: 132, dx: -11, dy: 12 },
+          { n: '4', x: 238, y: 66, dx: 11, dy: -4 },
+          { n: '5', x: 146, y: 86, dx: -13, dy: -3 },
+          { n: '6', x: 166, y: 132, dx: 0, dy: 14 },
+          { n: '3', x: 224, y: 132, dx: -10, dy: -8 },
+          { n: '7', x: 122, y: 132, dx: -13, dy: 2 },
+          { n: '8', x: 138, y: 188, dx: -12, dy: 6 },
+        ],
+        statesPv: [
+          { n: '1', x: 252, y: 186, dx: 12, dy: 5 },
+          { n: '2', x: 278, y: 134, dx: 12, dy: 4 },
+          { n: '9', x: 262, y: 134, dx: -2, dy: 15 },
+          { n: '4', x: 292, y: 80, dx: 12, dy: -3 },
+          { n: '5', x: 146, y: 80, dx: -13, dy: -3 },
+          { n: '6', x: 146, y: 134, dx: 8, dy: 14 },
+          { n: '3', x: 244, y: 134, dx: -8, dy: -8 },
+          { n: '7', x: 124, y: 134, dx: -13, dy: 2 },
+          { n: '8', x: 124, y: 186, dx: -13, dy: 5 },
+        ],
+        extraTs: [
+          { type: 'line', x1: 122, y1: 132, x2: 224, y2: 132, stroke: '#a78bfa', dash: '3 3', opacity: 0.65 },
+          { type: 'text', x: 184, y: 124, text: 'Flash: 7(1−x) ← 6 → 3(x)', fill: '#c4b5fd', size: 8.3 },
+        ],
+        extraPv: [
+          { type: 'line', x1: 124, y1: 134, x2: 244, y2: 134, stroke: '#a78bfa', dash: '3 3', opacity: 0.65 },
+          { type: 'text', x: 194, y: 126, text: '7 ← 6 → 3 (Flash)', fill: '#c4b5fd', size: 8.3 },
+        ],
+        devices: [
+          { proc: 'p45', type: 'cooler', x: 180, y: 46, label: 'Condenser', sub: 'qʜ' },
+          { proc: 'p94', type: 'compSmall', x: 294, y: 82, label: 'HP C', sub: '' },
+          { proc: 'p29', type: 'regen', x: 214, y: 128, label: 'Mixing', sub: '2+3→9' },
+          { proc: 'p56', type: 'regen', x: 122, y: 128, label: 'Flash', sub: 'x / 1−x' },
+          { proc: 'p12', type: 'compSmall', x: 294, y: 176, label: 'LP C', sub: '' },
+          { proc: 'p78', type: 'heater', x: 180, y: 212, label: 'Evaporator', sub: 'qʟ' },
+        ],
+        schStates: [
+          { n: '1', x: 294, y: 212, dx: 11, dy: 11 },
+          { n: '2', x: 294, y: 144, dx: 12, dy: 4 },
+          { n: '3', x: 168, y: 128, dx: 0, dy: -10 },
+          { n: '4', x: 294, y: 46, dx: 11, dy: -8 },
+          { n: '5', x: 66, y: 46, dx: -11, dy: -8 },
+          { n: '6', x: 66, y: 108, dx: -12, dy: 2 },
+          { n: '7', x: 66, y: 152, dx: -12, dy: 2 },
+          { n: '8', x: 66, y: 212, dx: -11, dy: 11 },
+          { n: '9', x: 294, y: 112, dx: 12, dy: -4 },
+        ],
+      },
+
+      'brayton-combined': {
+        id: 'brayton-combined',
+        group: 'adv',
+        shortName: 'Brayton Combined',
+        title: 'Brayton Combined: Intercooling + Reheating + Regeneration',
+        fluid: 'ก๊าซอุดมคติ (10 สถานะ — ครบทั้ง 3 เทคนิค!)',
+        subtitle: 'รวม Intercooling (ลดงานอัด + ทำ T₄ ต่ำลง) + Reheating (เพิ่มงานกังหัน + ทำ T₉ สูงขึ้น) + Regeneration (ดึงความร้อนจาก T₉ มาอุ่น T₄ ได้มหาศาล!) → เพิ่มทั้ง w_net และ η_th พร้อมกัน',
+        tsTitle: 'T\\text{-}s',
+        tsHint: 'T₄ ต่ำมาก & T₉ สูงมาก → Regen ทำงานคุ้มสุด!',
+        pvTitle: 'P\\text{-}v',
+        pvHint: 'ประหยัดงานอัดด้านซ้าย + เพิ่มงานกังหันด้านขวา',
+        hasDomeTs: false,
+        hasDomePv: false,
+        pvXLabel: 'v',
+        pvYLabel: 'P',
+        overviewFormula: 'P_i = \\sqrt{P_{\\text{low}} P_{\\text{high}}},\\quad \\eta_{\\text{th}} = \\frac{(w_{t1}+w_{t2}) - (w_{c1}+w_{c2})}{q_{\\text{in,1}} + q_{\\text{reheat}}}',
+        kpis: [
+          { label: 'ความดันขั้นกลางที่เหมาะสมที่สุด', tex: 'P_i = \\sqrt{P_1 P_4} \\implies r_{p,\\text{stage}} = \\sqrt{r_p}' },
+          { label: 'งานสุทธิ (สูงสุด)', tex: 'w_{\\text{net}} = c_p[(T_6 - T_7) + (T_8 - T_9) - (T_2 - T_1) - (T_4 - T_3)]' },
+          { label: 'ความร้อนเข้ารวม (หลัง Regen)', tex: 'q_{\\text{in}} = c_p(T_6 - T_5) + c_p(T_8 - T_7)' },
+          { label: 'ลิมิตเมื่อเพิ่มจำนวนขั้น → ∞', tex: '\\eta_{\\text{th}} \\to \\eta_{\\text{Ericsson}} = 1 - \\frac{T_{\\min}}{T_{\\max}}' },
+        ],
+        tips: [
+          'ทำไมต้องใช้ทั้ง 3 อย่างคู่กัน? เพราะ Intercooling ทำให้ T₄ ต่ำลง และ Reheating ทำให้ T₉ สูงขึ้น ช่องว่าง (T₉ − T₄) จึงกว้างมาก ทำให้ Regenerator ดึงความร้อนกลับมาใช้ได้มหาศาล!',
+          'สูตรจำเร็วเมื่อสมมาตร (T₃ = T₁, T₈ = T₆, P_i = √(P_low·P_high)): จะได้ T₂ = T₄ และ T₇ = T₉ ทำให้ w_c1 = w_c2 และ w_t1 = w_t2 ลดเวลาคำนวณในห้องสอบไปครึ่งหนึ่ง!',
+          'เช็ค ε ของ Regenerator: ε = (T₅ − T₄) / (T₉ − T₄) และถ้าโจทย์บอก Ideal Regen (ε = 1) จะได้ T₅ = T₉ และ T₁₀ = T₄ ทันที',
+          'แนวคิดทฤษฎีออกสอบบ่อย: หากเพิ่มจำนวนขั้น Intercooling + Reheating เป็นอนันต์คู่กับ Ideal Regen วัฏจักรจะเข้าใกล้ Ericsson Cycle ซึ่งมีประสิทธิภาพเท่า Carnot (1 − T_min/T_max)',
+        ],
+        actualFormulas: [
+          { label: 'งานสุทธิจริงเมื่อมี η_C และ η_T', tex: 'w_{\\text{net,act}} = 2\\eta_T c_p(T_6 - T_{7s}) - \\frac{2}{\\eta_C}c_p(T_{2s} - T_1)' },
+          { label: 'อย่าลืมอัปเดต T₄a, T₉a ก่อนคิด Regen', tex: 'T_5 = T_{4a} + \\varepsilon(T_{9a} - T_{4a})' },
+        ],
+        procs: [
+          {
+            id: 'p12', label: '1 → 2', role: 'win', device: 'LP Compressor',
+            cond: 'Isentropic (P₁ → P_i)',
+            formula: 'w_{c1} = c_p(T_2 - T_1)',
+            desc: 'อัดอากาศขั้นที่ 1 จากความดันต่ำสุดขึ้นสู่ความดันขั้นกลาง P_i',
+            graphNote: 'T-s: ดิ่งขึ้นจาก 1 ไป 2',
+            schPath: 'M 54 198 L 54 156',
+            tsPath: 'M 116 192 L 116 156',
+            pvPath: 'M 206 188 Q 182 162 164 128',
+          },
+          {
+            id: 'p23', label: '2 → 3', role: 'qout', device: 'Intercooler',
+            cond: 'Isobaric ที่ P_i (T₃ = T₁)',
+            formula: 'q_{\\text{inter}} = c_p(T_2 - T_3)',
+            desc: 'ลดอุณหภูมิอากาศกลับสู่ T₁ เพื่อลดงานอัดขั้นที่ 2',
+            graphNote: 'T-s: ลงซ้ายกลับระดับ T₁ | P-v: แนวนอนซ้าย',
+            schPath: 'M 54 156 L 94 134 L 54 114',
+            tsPath: 'M 116 156 Q 98 174 80 192',
+            pvPath: 'M 164 128 L 136 128',
+          },
+          {
+            id: 'p34', label: '3 → 4', role: 'win', device: 'HP Compressor',
+            cond: 'Isentropic (P_i → P_high)',
+            formula: 'w_{c2} = c_p(T_4 - T_3)',
+            desc: 'อัดอากาศขั้นที่ 2 ขึ้นสู่ P_high ได้อุณหภูมิ T₄ ที่ต่ำ (พร้อมรับความร้อนใน Regen)',
+            graphNote: 'T-s: ดิ่งขึ้นจาก 3 ไป 4',
+            schPath: 'M 54 114 L 54 56',
+            tsPath: 'M 80 192 L 80 152',
+            pvPath: 'M 136 128 Q 114 96 98 62',
+          },
+          {
+            id: 'p45', label: '4 → 5', role: 'int', device: 'Regenerator (ฝั่งอุ่นอากาศ)',
+            cond: 'Isobaric (รับความร้อนจาก 9→10)',
+            formula: 'q_{\\text{regen}} = c_p(T_5 - T_4)',
+            desc: 'อุ่นอากาศเย็น T₄ ด้วยไอเสียร้อนจัด T₉ ช่วยประหยัดเชื้อเพลิงได้มหาศาล',
+            graphNote: 'T-s: โค้งขึ้นขวาจาก 4 ไป 5 (ใกล้ระดับ T₉)',
+            schPath: 'M 54 56 L 154 56 L 154 104 L 194 56',
+            tsPath: 'M 80 152 Q 114 126 148 100',
+            pvPath: 'M 98 62 L 150 62',
+          },
+          {
+            id: 'p56', label: '5 → 6', role: 'qin', device: 'Combustor (ห้องเผาไหม้หลัก)',
+            cond: 'Isobaric ที่ P_high',
+            formula: 'q_{\\text{in,1}} = c_p(T_6 - T_5)',
+            desc: 'เผาไหม้เพิ่มอุณหภูมิจาก T₅ ขึ้นสู่ T_max ที่จุด 6',
+            graphNote: 'T-s: โค้งขึ้นขวาจาก 5 ไป 6',
+            schPath: 'M 194 56 L 304 56',
+            tsPath: 'M 148 100 Q 180 72 212 44',
+            pvPath: 'M 150 62 L 200 62',
+          },
+          {
+            id: 'p67', label: '6 → 7', role: 'wout', device: 'HP Turbine',
+            cond: 'Isentropic (P_high → P_i)',
+            formula: 'w_{t1} = c_p(T_6 - T_7)',
+            desc: 'ขยายตัวขั้นที่ 1 ลงสู่ความดันขั้นกลาง P_i',
+            graphNote: 'T-s: ดิ่งลงตรงจาก 6 ไป 7',
+            schPath: 'M 304 56 L 304 108',
+            tsPath: 'M 212 44 L 212 88',
+            pvPath: 'M 200 62 Q 218 96 232 128',
+          },
+          {
+            id: 'p78', label: '7 → 8', role: 'qin', device: 'Reheater',
+            cond: 'Isobaric ที่ P_i (T₈ = T₆)',
+            formula: 'q_{\\text{reheat}} = c_p(T_8 - T_7)',
+            desc: 'เผาไหม้อุ่นซ้ำที่ความดันขั้นกลางกลับไปที่ T_max',
+            graphNote: 'T-s: โค้งขึ้นขวากลับระดับ T₆ | P-v: แนวนอนขวา',
+            schPath: 'M 304 108 L 254 128 L 304 148',
+            tsPath: 'M 212 88 Q 240 66 266 44',
+            pvPath: 'M 232 128 L 270 128',
+          },
+          {
+            id: 'p89', label: '8 → 9', role: 'wout', device: 'LP Turbine',
+            cond: 'Isentropic (P_i → P_low)',
+            formula: 'w_{t2} = c_p(T_8 - T_9)',
+            desc: 'ขยายตัวขั้นที่ 2 ผลิตงานเพิ่ม ได้ไอเสียร้อนจัดที่จุด 9 (T₉ ≫ T₄)',
+            graphNote: 'T-s: ดิ่งลงตรงจาก 8 ไป 9 (T₉ สูงมาก!)',
+            schPath: 'M 304 148 L 304 198',
+            tsPath: 'M 266 44 L 266 90',
+            pvPath: 'M 270 128 Q 288 158 304 188',
+          },
+          {
+            id: 'p910', label: '9 → 10', role: 'int', device: 'Regenerator (ฝั่งไอเสีย)',
+            cond: 'Isobaric (ส่งความร้อนให้ 4→5)',
+            formula: 'q_{\\text{regen}} = c_p(T_9 - T_{10})',
+            desc: 'ไอเสียร้อน T₉ ถ่ายเทความร้อนให้อากาศฝั่ง 4→5 จนเย็นลงเป็น T₁₀',
+            graphNote: 'T-s: โค้งลงซ้ายจาก 9 ไป 10',
+            schPath: 'M 304 198 L 154 198 L 154 152',
+            tsPath: 'M 266 90 Q 232 116 196 142',
+            pvPath: 'M 304 188 L 254 188',
+          },
+          {
+            id: 'p101', label: '10 → 1', role: 'qout', device: 'Heat Rejection',
+            cond: 'Isobaric ที่ P_low',
+            formula: 'q_{\\text{out}} = c_p(T_{10} - T_1)',
+            desc: 'ระบายความร้อนส่วนที่เหลือน้อยมากทิ้งสู่บรรยากาศเพื่อกลับจุด 1',
+            graphNote: 'T-s: โค้งลงซ้ายกลับจุด 1',
+            schPath: 'M 154 198 L 54 198',
+            tsPath: 'M 196 142 Q 156 168 116 192',
+            pvPath: 'M 254 188 L 206 188',
+          },
+        ],
+        statesTs: [
+          { n: '1', x: 116, y: 192, dx: 4, dy: 14 },
+          { n: '2', x: 116, y: 156, dx: 11, dy: 2 },
+          { n: '3', x: 80, y: 192, dx: -12, dy: 6 },
+          { n: '4', x: 80, y: 152, dx: -12, dy: -2 },
+          { n: '5', x: 148, y: 100, dx: -11, dy: -7 },
+          { n: '6', x: 212, y: 44, dx: -4, dy: -10 },
+          { n: '7', x: 212, y: 88, dx: -11, dy: 8 },
+          { n: '8', x: 266, y: 44, dx: 11, dy: -4 },
+          { n: '9', x: 266, y: 90, dx: 12, dy: 4 },
+          { n: '10', x: 196, y: 142, dx: 13, dy: 8 },
+        ],
+        statesPv: [
+          { n: '1', x: 206, y: 188, dx: -4, dy: 15 },
+          { n: '2', x: 164, y: 128, dx: 10, dy: 4 },
+          { n: '3', x: 136, y: 128, dx: -12, dy: 4 },
+          { n: '4', x: 98, y: 62, dx: -11, dy: -6 },
+          { n: '5', x: 150, y: 62, dx: 0, dy: -10 },
+          { n: '6', x: 200, y: 62, dx: 8, dy: -6 },
+          { n: '7', x: 232, y: 128, dx: -11, dy: 9 },
+          { n: '8', x: 270, y: 128, dx: 10, dy: -4 },
+          { n: '9', x: 304, y: 188, dx: 8, dy: 13 },
+          { n: '10', x: 254, y: 188, dx: 0, dy: 15 },
+        ],
+        extraTs: [
+          { type: 'line', x1: 80, y1: 90, x2: 266, y2: 90, stroke: '#a78bfa', dash: '4 3', opacity: 0.55 },
+          { type: 'text', x: 174, y: 83, text: 'T₉ ≫ T₄ (Regen คุ้มสุด!)', fill: '#c4b5fd', size: 8.8 },
+        ],
+        devices: [
+          { proc: 'p12', type: 'compSmall', x: 54, y: 170, label: 'LP C', sub: '' },
+          { proc: 'p23', type: 'coolerSmall', x: 96, y: 134, label: 'Inter', sub: '' },
+          { proc: 'p34', type: 'compSmall', x: 54, y: 88, label: 'HP C', sub: '' },
+          { proc: 'p45', type: 'regen', x: 154, y: 128, label: 'Regen', sub: 'q_rg' },
+          { proc: 'p56', type: 'heaterSmall', x: 244, y: 56, label: 'Combust', sub: '' },
+          { proc: 'p67', type: 'turbSmall', x: 304, y: 88, label: 'HP T', sub: '' },
+          { proc: 'p78', type: 'heaterSmall', x: 246, y: 128, label: 'Reheat', sub: '' },
+          { proc: 'p89', type: 'turbSmall', x: 304, y: 170, label: 'LP T', sub: '' },
+          { proc: 'p101', type: 'coolerSmall', x: 104, y: 198, label: 'Cooler', sub: '' },
+        ],
+        schStates: [
+          { n: '1', x: 54, y: 198, dx: -11, dy: 11 },
+          { n: '4', x: 54, y: 56, dx: -11, dy: -8 },
+          { n: '5', x: 194, y: 56, dx: 0, dy: -10 },
+          { n: '6', x: 304, y: 56, dx: 11, dy: -8 },
+          { n: '9', x: 304, y: 198, dx: 11, dy: 11 },
+          { n: '10', x: 154, y: 198, dx: 12, dy: 12 },
+        ],
+      },
+
+    };
+
+    const COMPARE_ROWS = [
+      { id: 'brayton', name: 'Brayton', fluid: 'อากาศ (ก๊าซ)', n: '4', formula: '\\eta = 1 - r_p^{-(k-1)/k}', effect: 'ฐานอ้างอิง (BWR สูง)', key: 'Isobar บานออกทางขวา, ใช้ r_p' },
+      { id: 'rankine', name: 'Rankine', fluid: 'น้ำ/ไอน้ำ', n: '4', formula: '\\eta = \\frac{w_t - w_p}{q_{\\text{in}}}', effect: 'BWR ต่ำมาก (<1%)', key: 'w_p ≈ v₁(P₂−P₁), เดือดแนวนอนในโดม' },
+      { id: 'fridge', name: 'Refrigeration', fluid: 'R-134a', n: '4', formula: '\\text{COP}_R = \\frac{h_1-h_4}{h_2-h_1}', effect: 'หมุนทวนเข็ม (ทำความเย็น)', key: 'วาล์ว h₃=h₄ ดิ่งบน P-h, เอียงขวาบน T-s' },
+      { id: 'brayton-regen', name: 'Brayton + Regen', fluid: 'อากาศ (ก๊าซ)', n: '6', formula: '\\varepsilon = \\frac{T_3-T_2}{T_5-T_2}', effect: 'w_net เท่าเดิม, η_th ↑', key: 'ต้องเช็ค T₅ > T₂ เสมอ (เหมาะกับ r_p ต่ำ)' },
+      { id: 'brayton-intercool', name: 'Brayton + Intercool', fluid: 'อากาศ (ก๊าซ)', n: '6', formula: 'P_i = \\sqrt{P_1 P_4}', effect: 'w_c ↓ → w_net ↑ (η_th ↓ ถ้าไร้ Regen)', key: 'ลด v ก่อนอัดขั้น 2, นิยมใช้คู่ Regen' },
+      { id: 'brayton-reheat', name: 'Brayton + Reheat', fluid: 'อากาศ (ก๊าซ)', n: '6', formula: 'P_i = \\sqrt{P_3 P_6}', effect: 'w_t ↑ → w_net ↑ (η_th ↓ ถ้าไร้ Regen)', key: 'T₆ ร้อนขึ้นมาก จึงเหมาะใช้คู่ Regen' },
+      { id: 'rankine-reheat', name: 'Rankine + Reheat', fluid: 'น้ำ/ไอน้ำ', n: '6', formula: 'P_i \\approx 0.25 P_{\\text{boiler}}', effect: 'x₆ ↑↑ และ η_th ↑ เล็กน้อย', key: 'กันใบพัดสึกกร่อน, อย่าลืมบวก q_reheat' },
+      { id: 'rankine-regen-ofwh', name: 'Rankine + Regen (OFWH)', fluid: 'น้ำ/ไอน้ำ', n: '7', formula: 'y = \\frac{h_3 - h_2}{h_6 - h_2}', effect: 'η_th ↑ (อุ่นน้ำป้อนด้วยไอดึง)', key: 'อย่าลืมคูณ (1−y) ใน LP Turbine/Cond/P1' },
+      { id: 'cascade-fridge', name: 'Cascade Fridge', fluid: '2 วงจรแยกกัน', n: '8', formula: '\\frac{\\dot{m}_A}{\\dot{m}_B} = \\frac{h_5-h_8}{h_2-h_3}', effect: 'w_in ↓, q_L ↑ → COP ↑', key: 'สมดุล HX หาอัตราส่วน ṁ_A/ṁ_B ก่อนเสมอ' },
+      { id: 'multistage-flash', name: 'Multistage + Flash', fluid: 'สารชนิดเดียว', n: '6 ขั้น (9 จุด)', formula: 'h_9 = x h_3 + (1-x) h_2', effect: 'w_in ↓, q_L ↑ → COP ↑', key: 'x = x₆ จาก Flash Chamber, ผสม 2+3→9' },
+      { id: 'brayton-combined', name: 'Brayton Combined', fluid: 'อากาศ (ก๊าซ)', n: '10', formula: 'P_i = \\sqrt{P_{\\text{low}} P_{\\text{high}}}', effect: 'w_net ↑↑ และ η_th ↑↑', key: 'T₄ ต่ำ & T₉ สูง → Regen คุ้มสุด (→ Ericsson)' },
+    ];
+
+    // =========================================================================
+    // 4. App State & Animation Engine
+    // =========================================================================
+    const state = {
+      cycleId: 'brayton',
+      activeProc: null,
+      isPlaying: false,
+      speed: 1,
+      showActual: false,
+      showFlow: true,
+      studyTab: 'formulas',
+      rafId: null,
+      stepStartTime: 0,
+      playIndex: 0,
+    };
+
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    function el(tag, attrs = {}, parent = null) {
+      const node = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        node.setAttribute(k, String(v));
+      }
+      if (parent) parent.appendChild(node);
+      return node;
+    }
+
+    // =========================================================================
+    // 5. SVG Drawing Builders (Schematic, T-s, P-v / P-h)
+    // =========================================================================
+    function buildAxes(svg, xLabel, yLabel) {
+      const g = el('g', { class: 'axes' }, svg);
+      el('line', { x1: 42, y1: 215, x2: 42, y2: 24, stroke: 'var(--axis-col)', 'stroke-width': 1.6 }, g);
+      el('polygon', { points: '42,18 38,27 46,27', fill: 'var(--axis-col)' }, g);
+      el('line', { x1: 42, y1: 215, x2: 322, y2: 215, stroke: 'var(--axis-col)', 'stroke-width': 1.6 }, g);
+      el('polygon', { points: '328,215 319,211 319,219', fill: 'var(--axis-col)' }, g);
+      const ty = el('text', { x: 28, y: 30, fill: 'var(--text-main)', 'font-size': 13, 'font-weight': 700, 'font-style': 'italic', 'text-anchor': 'middle' }, g);
+      ty.textContent = yLabel;
+      const tx = el('text', { x: 320, y: 234, fill: 'var(--text-main)', 'font-size': 13, 'font-weight': 700, 'font-style': 'italic', 'text-anchor': 'middle' }, g);
+      tx.textContent = xLabel;
+    }
+
+    function buildVaporDome(svg, isPh = false, isPv = false) {
+      const g = el('g', { class: 'vapor-dome' }, svg);
+      let d = '';
+      if (isPh) {
+        d = 'M 108 206 C 122 142 158 58 195 58 C 232 58 256 136 250 206';
+      } else if (isPv) {
+        d = 'M 92 206 C 96 142 120 66 155 66 C 198 66 252 140 302 206';
+      } else {
+        d = 'M 90 206 C 115 142 146 62 182 62 C 218 62 252 142 280 206';
+      }
+      el('path', { d, fill: 'var(--dome-fill)', stroke: 'var(--dome-stroke)', 'stroke-width': 1.6, 'stroke-dasharray': '5 4', opacity: 0.8 }, g);
+      const lbl = el('text', { x: isPv ? 178 : 184, y: 200, fill: 'var(--dome-stroke)', 'font-size': 9.5, 'text-anchor': 'middle', opacity: 0.85 }, g);
+      lbl.textContent = 'Vapor Dome';
+    }
+
+    function addMidArrow(pg, pathNode, color) {
+      if (typeof pathNode.getTotalLength !== 'function') return;
+      const len = pathNode.getTotalLength();
+      if (len < 22) return;
+      const p1 = pathNode.getPointAtLength(len * 0.48);
+      const p2 = pathNode.getPointAtLength(len * 0.54);
+      const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x) * (180 / Math.PI);
+      const arrow = el('polygon', {
+        class: 'proc-arrow',
+        points: '-5,-3.6 5,0 -5,3.6',
+        fill: color,
+        transform: `translate(${p1.x.toFixed(1)}, ${p1.y.toFixed(1)}) rotate(${ang.toFixed(1)})`,
+      }, pg);
+      return arrow;
+    }
+
+    function buildDeviceIcon(parent, dev) {
+      const g = el('g', { class: 'dev-group', 'data-proc': dev.proc }, parent);
+      const col = ROLE_COLOR[CYCLES[state.cycleId].procs.find((p) => p.id === dev.proc)?.role || 'int'];
+
+      const addLabel = (yOff = 0) => {
+        const t = el('text', { x: dev.x, y: dev.y + yOff, fill: 'var(--text-main)', 'font-size': 10, 'font-weight': 700, 'text-anchor': 'middle', 'dominant-baseline': 'middle' }, g);
+        t.textContent = dev.label;
+        if (dev.sub) {
+          const s = el('text', { x: dev.x, y: dev.y + yOff + 13, fill: col, 'font-size': 9, 'font-weight': 600, 'text-anchor': 'middle' }, g);
+          s.textContent = dev.sub;
+        }
+      };
+
+      if (dev.type === 'comp' || dev.type === 'compSmall') {
+        const r = dev.type === 'compSmall' ? 16 : 22;
+        el('polygon', {
+          class: 'dev-body',
+          points: `${dev.x - r},${dev.y + r * 0.8} ${dev.x + r},${dev.y + r * 0.8} ${dev.x + r * 0.65},${dev.y - r * 0.8} ${dev.x - r * 0.65},${dev.y - r * 0.8}`,
+          fill: 'var(--dev-fill)', stroke: col, 'stroke-width': 2,
+        }, g);
+        const rotor = el('g', { class: 'rotor-spin' }, g);
+        el('line', { x1: dev.x - 6, y1: dev.y, x2: dev.x + 6, y2: dev.y, stroke: col, 'stroke-width': 1.6, opacity: 0.65 }, rotor);
+        el('line', { x1: dev.x, y1: dev.y - 6, x2: dev.x, y2: dev.y + 6, stroke: col, 'stroke-width': 1.6, opacity: 0.65 }, rotor);
+        addLabel(dev.type === 'compSmall' ? 0 : 30);
+      } else if (dev.type === 'turb' || dev.type === 'turbSmall') {
+        const r = dev.type === 'turbSmall' ? 16 : 22;
+        el('polygon', {
+          class: 'dev-body',
+          points: `${dev.x - r * 0.65},${dev.y - r * 0.8} ${dev.x + r * 0.65},${dev.y - r * 0.8} ${dev.x + r},${dev.y + r * 0.8} ${dev.x - r},${dev.y + r * 0.8}`,
+          fill: 'var(--dev-fill)', stroke: col, 'stroke-width': 2,
+        }, g);
+        const rotor = el('g', { class: 'rotor-spin' }, g);
+        el('line', { x1: dev.x - 7, y1: dev.y, x2: dev.x + 7, y2: dev.y, stroke: col, 'stroke-width': 1.6, opacity: 0.65 }, rotor);
+        el('line', { x1: dev.x, y1: dev.y - 7, x2: dev.x, y2: dev.y + 7, stroke: col, 'stroke-width': 1.6, opacity: 0.65 }, rotor);
+        addLabel(dev.type === 'turbSmall' ? 0 : 30);
+      } else if (dev.type === 'pump') {
+        el('circle', { class: 'dev-body', cx: dev.x, cy: dev.y, r: 19, fill: 'var(--dev-fill)', stroke: col, 'stroke-width': 2 }, g);
+        const rotor = el('g', { class: 'rotor-spin' }, g);
+        el('path', { d: `M ${dev.x - 7} ${dev.y} L ${dev.x + 7} ${dev.y} M ${dev.x} ${dev.y - 7} L ${dev.x} ${dev.y + 7}`, stroke: col, 'stroke-width': 1.8, opacity: 0.65 }, rotor);
+        addLabel(30);
+      } else if (dev.type === 'valve') {
+        el('polygon', {
+          class: 'dev-body',
+          points: `${dev.x - 16},${dev.y - 14} ${dev.x + 16},${dev.y - 14} ${dev.x - 16},${dev.y + 14} ${dev.x + 16},${dev.y + 14}`,
+          fill: 'var(--dev-fill)', stroke: col, 'stroke-width': 2,
+        }, g);
+        addLabel(28);
+      } else if (dev.type === 'regen') {
+        el('rect', { class: 'dev-body', x: dev.x - 24, y: dev.y - 26, width: 48, height: 52, rx: 8, fill: 'var(--dev-fill)', stroke: col, 'stroke-width': 2 }, g);
+        el('path', { d: `M ${dev.x - 12} ${dev.y - 11} L ${dev.x + 12} ${dev.y - 11} M ${dev.x - 12} ${dev.y + 11} L ${dev.x + 12} ${dev.y + 11}`, stroke: col, 'stroke-width': 1.4, 'stroke-dasharray': '3 2', opacity: 0.7 }, g);
+        addLabel(-2);
+      } else {
+        const small = dev.type.endsWith('Small');
+        const w = small ? 64 : 86;
+        const h = small ? 28 : 34;
+        el('rect', { class: 'dev-body', x: dev.x - w / 2, y: dev.y - h / 2, width: w, height: h, rx: 9, fill: 'var(--dev-fill)', stroke: col, 'stroke-width': 2 }, g);
+        const wave = el('text', {
+          class: 'heat-pulse',
+          x: dev.x + w / 2 - 10,
+          y: dev.y - h / 2 - 4,
+          fill: col,
+          'font-size': 11,
+          'font-weight': 700,
+          'text-anchor': 'middle',
+        }, g);
+        wave.textContent = dev.type.startsWith('heater') ? '▲' : '▼';
+        addLabel(small ? -2 : -4);
+      }
+
+      g.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectProc(dev.proc, true);
+      });
+    }
+
+    function buildDiagramPanel(svg, cycle, mode) {
+      svg.innerHTML = '';
+      if (mode === 'ts') {
+        buildAxes(svg, 's', 'T');
+        if (cycle.hasDomeTs) buildVaporDome(svg, false, false);
+      } else if (mode === 'pv') {
+        buildAxes(svg, cycle.pvXLabel, cycle.pvYLabel);
+        if (cycle.hasDomePv) buildVaporDome(svg, Boolean(cycle.pvIsPh), !cycle.pvIsPh);
+      }
+
+      // Extra annotations
+      const extras = mode === 'ts' ? cycle.extraTs : mode === 'pv' ? cycle.extraPv : null;
+      if (extras) {
+        const eg = el('g', { class: 'extra-guides' }, svg);
+        extras.forEach((item) => {
+          if (item.type === 'line') {
+            el('line', { x1: item.x1, y1: item.y1, x2: item.x2, y2: item.y2, stroke: item.stroke, 'stroke-dasharray': item.dash || '', opacity: item.opacity ?? 0.6, 'stroke-width': 1.4 }, eg);
+          } else if (item.type === 'path') {
+            el('path', { d: item.d, fill: item.fill || 'none', stroke: item.stroke || 'none', 'stroke-dasharray': item.dash || '', 'stroke-width': 1.3 }, eg);
+          } else if (item.type === 'text') {
+            const t = el('text', { x: item.x, y: item.y, fill: item.fill, 'font-size': item.size || 9, 'font-weight': 600, 'text-anchor': 'middle' }, eg);
+            t.textContent = item.text;
+          }
+        });
+      }
+
+      // Shaft line on schematic if present
+      if (mode === 'sch' && cycle.shaft) {
+        el('line', {
+          x1: cycle.shaft.x1, y1: cycle.shaft.y1, x2: cycle.shaft.x2, y2: cycle.shaft.y2,
+          stroke: 'var(--axis-col)', 'stroke-width': 2.5, 'stroke-dasharray': '6 4', opacity: 0.55,
+        }, svg);
+        const st = el('text', {
+          x: (cycle.shaft.x1 + cycle.shaft.x2) / 2,
+          y: cycle.shaft.y1 - 8,
+          fill: 'var(--text-muted)',
+          'font-size': 9.5,
+          'text-anchor': 'middle',
+        }, svg);
+        st.textContent = 'Shaft (เพลาขับ)';
+      }
+
+      // Process paths
+      cycle.procs.forEach((p) => {
+        const d = mode === 'sch' ? p.schPath : mode === 'ts' ? p.tsPath : p.pvPath;
+        const col = ROLE_COLOR[p.role];
+        const pg = el('g', { class: 'proc-group', 'data-proc': p.id, style: `color:${col}` }, svg);
+
+        const pathAttrs = {
+          class: 'proc-path',
+          'data-path-id': `${mode}-${p.id}`,
+          d,
+          stroke: col,
+        };
+        if (mode === 'ts' && p.dashedTs) {
+          pathAttrs['stroke-dasharray'] = '6 4';
+        }
+        const mainPath = el('path', pathAttrs, pg);
+
+        el('path', {
+          class: 'proc-flow',
+          d,
+          stroke: '#ffffff',
+        }, pg);
+
+        if (mode !== 'sch') {
+          addMidArrow(pg, mainPath, col);
+        }
+
+        el('path', { class: 'proc-hit', d }, pg);
+
+        pg.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectProc(p.id, true);
+        });
+      });
+
+      // Actual (Irreversible) dashed overlay
+      const actuals = mode === 'ts' ? cycle.actualTs : mode === 'pv' ? cycle.actualPv : null;
+      if (actuals) {
+        const ag = el('g', { class: 'actual-layer' }, svg);
+        actuals.forEach((a) => {
+          el('path', { d: a.d, fill: 'none', stroke: '#fb7185', 'stroke-width': 2.2, 'stroke-dasharray': '4 3' }, ag);
+          const t = el('text', { x: a.lx, y: a.ly, fill: '#fb7185', 'font-size': 10, 'font-weight': 700, 'text-anchor': 'middle' }, ag);
+          t.textContent = a.label;
+        });
+      }
+
+      // Devices on schematic
+      if (mode === 'sch') {
+        cycle.devices.forEach((dev) => buildDeviceIcon(svg, dev));
+      }
+
+      // State points
+      const pts = mode === 'sch' ? cycle.schStates : mode === 'ts' ? cycle.statesTs : cycle.statesPv;
+      const sg = el('g', { class: 'states-layer' }, svg);
+      pts.forEach((pt) => {
+        const dotG = el('g', { class: 'state-dot', 'data-state': pt.n }, sg);
+        el('circle', { cx: pt.x, cy: pt.y, r: mode === 'sch' ? 4 : 4.6, fill: 'var(--bg-card)', stroke: 'var(--text-main)', 'stroke-width': 2 }, dotG);
+        const lbl = el('text', {
+          x: pt.x + pt.dx,
+          y: pt.y + pt.dy,
+          fill: 'var(--text-main)',
+          'font-size': 11,
+          'font-weight': 700,
+          'text-anchor': 'middle',
+        }, dotG);
+        lbl.textContent = pt.n;
+      });
+
+      // Synchronized Tracer Particle
+      const tg = el('g', { class: 'tracer-group', id: `tracer-${mode}`, opacity: 0, 'pointer-events': 'none' }, svg);
+      el('circle', { class: 'tracer-outer', cx: 0, cy: 0, r: 9 }, tg);
+      el('circle', { class: 'tracer-inner', cx: 0, cy: 0, r: 4.5 }, tg);
+    }
+
+    // =========================================================================
+    // 6. UI Rendering & Synchronization
+    // =========================================================================
+    function buildTabs() {
+      const basicWrap = document.getElementById('tabsBasic');
+      const modWrap = document.getElementById('tabsMod');
+      const advWrap = document.getElementById('tabsAdv');
+      basicWrap.innerHTML = '';
+      modWrap.innerHTML = '';
+      advWrap.innerHTML = '';
+
+      Object.values(CYCLES).forEach((c) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.cycle = c.id;
+        btn.textContent = c.shortName;
+        btn.className = 'cycle-tab px-3 py-1.5 rounded-xl text-xs font-semibold transition border';
+        btn.addEventListener('click', () => switchCycle(c.id));
+        if (c.group === 'basic') basicWrap.appendChild(btn);
+        else if (c.group === 'mod') modWrap.appendChild(btn);
+        else advWrap.appendChild(btn);
+      });
+    }
+
+    function updateTabStyles() {
+      document.querySelectorAll('.cycle-tab').forEach((btn) => {
+        const active = btn.dataset.cycle === state.cycleId;
+        if (active) {
+          btn.className = 'cycle-tab px-3 py-1.5 rounded-xl text-xs font-bold transition border bg-amber-500 text-slate-950 border-amber-400 shadow-sm';
+        } else {
+          btn.className = 'cycle-tab px-3 py-1.5 rounded-xl text-xs font-semibold transition border subtle-box hover:border-amber-500/50';
+        }
+      });
+    }
+
+    function renderProcBar(cycle) {
+      const bar = document.getElementById('procBar');
+      bar.innerHTML = '';
+      cycle.procs.forEach((p) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.proc = p.id;
+        btn.className = 'proc-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 subtle-box hover:border-amber-500/60';
+        const dot = document.createElement('span');
+        dot.className = 'w-2 h-2 rounded-full inline-block';
+        dot.style.backgroundColor = ROLE_COLOR[p.role];
+        const txt = document.createElement('span');
+        txt.textContent = p.label;
+        btn.append(dot, txt);
+        btn.addEventListener('click', () => selectProc(p.id, true));
+        bar.appendChild(btn);
+      });
+    }
+
+    function renderStudyContent(cycle) {
+      const kpiWrap = document.getElementById('kpiFormulas');
+      kpiWrap.innerHTML = '';
+      cycle.kpis.forEach((k) => {
+        const div = document.createElement('div');
+        div.className = 'subtle-box rounded-xl p-3 flex flex-col justify-between gap-1.5';
+        div.innerHTML = `
+          <div class="text-[11px] font-semibold text-[var(--text-muted)]">${k.label}</div>
+          <div class="text-sm overflow-x-auto">${renderTex(k.tex, true)}</div>
+        `;
+        kpiWrap.appendChild(div);
+      });
+
+      const tbody = document.getElementById('procTableBody');
+      tbody.innerHTML = '';
+      cycle.procs.forEach((p) => {
+        const tr = document.createElement('tr');
+        tr.dataset.procRow = p.id;
+        tr.className = 'cursor-pointer hover:bg-amber-500/10 transition';
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 font-bold whitespace-nowrap">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full" style="background:${ROLE_COLOR[p.role]}"></span>
+              <span>${p.label}</span>
+            </span>
+          </td>
+          <td class="py-2.5 px-3 font-medium">${p.device}</td>
+          <td class="py-2.5 px-3 text-[var(--text-muted)]">${p.cond}</td>
+          <td class="py-2.5 px-3 whitespace-nowrap">${renderTex(p.formula, false)}</td>
+          <td class="py-2.5 px-3 text-xs text-[var(--text-muted)]">${p.graphNote}</td>
+        `;
+        tr.addEventListener('click', () => selectProc(p.id, true));
+        tbody.appendChild(tr);
+      });
+
+      const tipsList = document.getElementById('examTipsList');
+      tipsList.innerHTML = '';
+      cycle.tips.forEach((tip) => {
+        const li = document.createElement('li');
+        li.textContent = tip;
+        tipsList.appendChild(li);
+      });
+
+      const actWrap = document.getElementById('actualFormulasList');
+      actWrap.innerHTML = '';
+      cycle.actualFormulas.forEach((af) => {
+        const box = document.createElement('div');
+        box.className = 'p-2.5 rounded-lg bg-black/15 border border-[var(--border-col)]';
+        box.innerHTML = `
+          <div class="text-xs font-semibold text-rose-400 mb-1">${af.label}</div>
+          <div class="overflow-x-auto">${renderTex(af.tex, true)}</div>
+        `;
+        actWrap.appendChild(box);
+      });
+    }
+
+    function renderComparisonTable() {
+      const tbody = document.getElementById('compareTableBody');
+      tbody.innerHTML = '';
+      COMPARE_ROWS.forEach((row) => {
+        const tr = document.createElement('tr');
+        tr.className = 'cursor-pointer hover:bg-amber-500/10 transition';
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 font-bold text-amber-400 whitespace-nowrap">${row.name}</td>
+          <td class="py-2.5 px-3 whitespace-nowrap">${row.fluid}</td>
+          <td class="py-2.5 px-3 text-center font-semibold">${row.n}</td>
+          <td class="py-2.5 px-3 whitespace-nowrap">${renderTex(row.formula, false)}</td>
+          <td class="py-2.5 px-3">${row.effect}</td>
+          <td class="py-2.5 px-3 text-[var(--text-muted)]">${row.key}</td>
+        `;
+        tr.addEventListener('click', () => {
+          switchCycle(row.id);
+          switchStudyTab('formulas');
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updateSpotlightAndHighlight() {
+      const cycle = CYCLES[state.cycleId];
+      const activeId = state.activeProc;
+
+      document.querySelectorAll('.proc-group, .dev-group').forEach((node) => {
+        const p = node.getAttribute('data-proc');
+        if (!activeId) {
+          node.classList.remove('dim', 'active');
+        } else if (p === activeId) {
+          node.classList.remove('dim');
+          node.classList.add('active');
+        } else {
+          node.classList.remove('active');
+          node.classList.add('dim');
+        }
+      });
+
+      document.querySelectorAll('.proc-btn').forEach((btn) => {
+        const isAct = btn.dataset.proc === activeId;
+        if (isAct) {
+          btn.classList.add('ring-2', 'ring-amber-400', 'bg-amber-500/20', 'border-amber-400');
+        } else {
+          btn.classList.remove('ring-2', 'ring-amber-400', 'bg-amber-500/20', 'border-amber-400');
+        }
+      });
+
+      document.querySelectorAll('#procTableBody tr').forEach((tr) => {
+        if (tr.dataset.procRow === activeId) {
+          tr.classList.add('bg-amber-500/15');
+        } else {
+          tr.classList.remove('bg-amber-500/15');
+        }
+      });
+
+      const infoCard = document.getElementById('infoCard');
+      const badge = document.getElementById('infoBadge');
+      const devEl = document.getElementById('infoDevice');
+      const constEl = document.getElementById('infoConst');
+      const descEl = document.getElementById('infoDesc');
+      const formEl = document.getElementById('infoFormula');
+
+      if (!activeId) {
+        infoCard.style.borderLeftColor = '#f59e0b';
+        badge.textContent = `ภาพรวม (${cycle.procs.length} กระบวนการ)`;
+        devEl.textContent = cycle.procs.map((p) => p.label).join(' → ');
+        constEl.textContent = '';
+        descEl.textContent = 'คลิกที่กระบวนการใดก็ได้บนแถบปุ่ม บนเส้นกราฟ หรือกด "เล่นแอนิเมชัน" เพื่อดูอนุภาคเคลื่อนที่ซิงโครไนซ์พร้อมกันทั้ง 3 แผนภาพ';
+        formEl.innerHTML = renderTex(cycle.overviewFormula, false);
+        hideTracers();
+      } else {
+        const proc = cycle.procs.find((p) => p.id === activeId);
+        if (!proc) return;
+        const col = ROLE_COLOR[proc.role];
+        infoCard.style.borderLeftColor = col;
+        badge.textContent = `กระบวนการ ${proc.label}`;
+        devEl.textContent = proc.device;
+        constEl.textContent = `• ${proc.cond}`;
+        descEl.textContent = proc.desc;
+        formEl.innerHTML = renderTex(proc.formula, false);
+      }
+    }
+
+    // =========================================================================
+    // 7. Synchronized Tracer Animation Loop (Loops through ALL cycle.procs.length)
+    // =========================================================================
+    function hideTracers() {
+      ['sch', 'ts', 'pv'].forEach((m) => {
+        const tg = document.getElementById(`tracer-${m}`);
+        if (tg) tg.setAttribute('opacity', '0');
+      });
+    }
+
+    function positionTracers(procId, progress) {
+      ['sch', 'ts', 'pv'].forEach((m) => {
+        const path = document.querySelector(`[data-path-id="${m}-${procId}"]`);
+        const tg = document.getElementById(`tracer-${m}`);
+        if (!path || !tg || typeof path.getTotalLength !== 'function') return;
+        const len = path.getTotalLength();
+        const pt = path.getPointAtLength(Math.max(0, Math.min(1, progress)) * len);
+        tg.setAttribute('transform', `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})`);
+        tg.setAttribute('opacity', '1');
+      });
+    }
+
+    function startTracerLoop() {
+      cancelAnimationFrame(state.rafId);
+      state.stepStartTime = performance.now();
+
+      const tick = (now) => {
+        if (!state.isPlaying && !state.activeProc) {
+          hideTracers();
+          return;
+        }
+        const cycle = CYCLES[state.cycleId];
+        const duration = 2200 / state.speed;
+        const elapsed = now - state.stepStartTime;
+        const progress = Math.min(1, elapsed / duration);
+
+        if (state.activeProc) {
+          positionTracers(state.activeProc, progress);
+        }
+
+        if (elapsed >= duration) {
+          state.stepStartTime = now;
+          if (state.isPlaying) {
+            state.playIndex = (state.playIndex + 1) % cycle.procs.length;
+            state.activeProc = cycle.procs[state.playIndex].id;
+            updateSpotlightAndHighlight();
+          }
+        }
+        state.rafId = requestAnimationFrame(tick);
+      };
+      state.rafId = requestAnimationFrame(tick);
+    }
+
+    function stopPlay() {
+      state.isPlaying = false;
+      document.getElementById('playIcon').textContent = '▶';
+      document.getElementById('playText').textContent = 'เล่นแอนิเมชัน';
+    }
+
+    function togglePlay() {
+      const cycle = CYCLES[state.cycleId];
+      if (state.isPlaying) {
+        stopPlay();
+        return;
+      }
+      state.isPlaying = true;
+      document.getElementById('playIcon').textContent = '⏸';
+      document.getElementById('playText').textContent = 'หยุดชั่วคราว';
+      if (!state.activeProc) {
+        state.playIndex = 0;
+        state.activeProc = cycle.procs[0].id;
+        updateSpotlightAndHighlight();
+      } else {
+        const idx = cycle.procs.findIndex((p) => p.id === state.activeProc);
+        state.playIndex = idx >= 0 ? idx : 0;
+      }
+      startTracerLoop();
+    }
+
+    function selectProc(procId, pauseAuto = true) {
+      if (pauseAuto) stopPlay();
+      const cycle = CYCLES[state.cycleId];
+      const idx = cycle.procs.findIndex((p) => p.id === procId);
+      if (idx < 0) return;
+      state.activeProc = procId;
+      state.playIndex = idx;
+      updateSpotlightAndHighlight();
+      startTracerLoop();
+    }
+
+    function stepProc(delta) {
+      stopPlay();
+      const cycle = CYCLES[state.cycleId];
+      const len = cycle.procs.length;
+      if (!state.activeProc) {
+        state.playIndex = delta > 0 ? 0 : len - 1;
+      } else {
+        state.playIndex = (state.playIndex + delta + len) % len;
+      }
+      state.activeProc = cycle.procs[state.playIndex].id;
+      updateSpotlightAndHighlight();
+      startTracerLoop();
+    }
+
+    function resetSelection() {
+      stopPlay();
+      cancelAnimationFrame(state.rafId);
+      state.activeProc = null;
+      state.playIndex = 0;
+      updateSpotlightAndHighlight();
+    }
+
+    function switchCycle(id) {
+      if (!CYCLES[id]) return;
+      stopPlay();
+      cancelAnimationFrame(state.rafId);
+      state.cycleId = id;
+      state.activeProc = null;
+      state.playIndex = 0;
+
+      const cycle = CYCLES[id];
+      document.getElementById('cycleTitle').textContent = cycle.title;
+      document.getElementById('cycleFluidBadge').textContent = cycle.fluid;
+      document.getElementById('cycleStatesBadge').textContent = `${cycle.procs.length} กระบวนการ`;
+      document.getElementById('cycleSubtitle').textContent = cycle.subtitle;
+      document.getElementById('panel2Title').innerHTML = renderTex(cycle.tsTitle, false);
+      document.getElementById('panel2Hint').textContent = cycle.tsHint;
+      document.getElementById('panel3Title').innerHTML = renderTex(cycle.pvTitle, false);
+      document.getElementById('panel3Hint').textContent = cycle.pvHint;
+
+      updateTabStyles();
+      renderProcBar(cycle);
+      buildDiagramPanel(document.getElementById('svgSchematic'), cycle, 'sch');
+      buildDiagramPanel(document.getElementById('svgTs'), cycle, 'ts');
+      buildDiagramPanel(document.getElementById('svgPv'), cycle, 'pv');
+      renderStudyContent(cycle);
+      updateSpotlightAndHighlight();
+    }
+
+    function switchStudyTab(tabName) {
+      state.studyTab = tabName;
+      document.getElementById('studyFormulas').classList.toggle('hidden', tabName !== 'formulas');
+      document.getElementById('studyTips').classList.toggle('hidden', tabName !== 'tips');
+      document.getElementById('studyCompare').classList.toggle('hidden', tabName !== 'compare');
+
+      document.querySelectorAll('.study-tab').forEach((btn) => {
+        const act = btn.dataset.studyTab === tabName;
+        if (act) {
+          btn.className = 'study-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/40 transition';
+        } else {
+          btn.className = 'study-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold subtle-box hover:border-amber-500/40 transition';
+        }
+      });
+    }
+
+    // =========================================================================
+    // 8. Wire Global Controls & Keyboard Shortcuts
+    // =========================================================================
+    function init() {
+      hydrateStaticMath();
+      buildTabs();
+      renderComparisonTable();
+
+      document.getElementById('btnPlay').addEventListener('click', togglePlay);
+      document.getElementById('btnPrev').addEventListener('click', () => stepProc(-1));
+      document.getElementById('btnNext').addEventListener('click', () => stepProc(1));
+      document.getElementById('btnReset').addEventListener('click', resetSelection);
+
+      document.querySelectorAll('.speed-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.speed = parseFloat(btn.dataset.speed) || 1;
+          document.querySelectorAll('.speed-btn').forEach((b) => {
+            b.classList.remove('bg-amber-500/25', 'text-amber-400');
+          });
+          btn.classList.add('bg-amber-500/25', 'text-amber-400');
+        });
+      });
+
+      document.getElementById('btnActualToggle').addEventListener('click', () => {
+        state.showActual = !state.showActual;
+        const wrap = document.getElementById('diagramsWrap');
+        wrap.classList.toggle('hide-actual', !state.showActual);
+        const dot = document.getElementById('actualDot');
+        dot.className = state.showActual ? 'w-2 h-2 rounded-full bg-rose-400' : 'w-2 h-2 rounded-full bg-rose-400/30';
+      });
+
+      document.getElementById('btnFlowToggle').addEventListener('click', () => {
+        state.showFlow = !state.showFlow;
+        document.getElementById('diagramsWrap').classList.toggle('flow-paused', !state.showFlow);
+        const dot = document.getElementById('flowDot');
+        dot.className = state.showFlow ? 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse' : 'w-2 h-2 rounded-full bg-emerald-400/30';
+      });
+
+      document.getElementById('btnThemeToggle').addEventListener('click', () => {
+        const html = document.documentElement;
+        const isDark = html.classList.toggle('dark');
+        document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+        document.getElementById('themeLabel').textContent = isDark ? 'Light' : 'Dark';
+      });
+
+      document.querySelectorAll('.study-tab').forEach((btn) => {
+        btn.addEventListener('click', () => switchStudyTab(btn.dataset.studyTab));
+      });
+
+      ['svgSchematic', 'svgTs', 'svgPv'].forEach((id) => {
+        document.getElementById(id).addEventListener('click', resetSelection);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          togglePlay();
+        } else if (e.code === 'ArrowRight') {
+          e.preventDefault();
+          stepProc(1);
+        } else if (e.code === 'ArrowLeft') {
+          e.preventDefault();
+          stepProc(-1);
+        } else if (e.code === 'Escape') {
+          resetSelection();
+        }
+      });
+
+      switchCycle('brayton');
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+    window.addEventListener('load', () => {
+      if (window.katex && window._onKatexReady) window._onKatexReady();
+    });
+  </script>
 </body>
 </html>
