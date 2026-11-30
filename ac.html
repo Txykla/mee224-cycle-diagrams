@@ -1,0 +1,1982 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MEE224 — Air Conditioning &amp; Psychrometric Processes Visualizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" onload="if (window._onKatexReady) window._onKatexReady();"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Thai', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg-canvas: #0b1120;
+      --bg-card: #111827;
+      --bg-subtle: #1e293b;
+      --border-col: #1f2937;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --axis-col: #64748b;
+      --grid-col: rgba(148, 163, 184, 0.14);
+      --sat-fill: rgba(56, 189, 248, 0.08);
+      --sat-stroke: #38bdf8;
+      --rh-stroke: rgba(56, 189, 248, 0.34);
+      --h-stroke: rgba(245, 158, 11, 0.30);
+      --dev-fill: #1e293b;
+      --dev-stroke: #64748b;
+    }
+    html:not(.dark) {
+      --bg-canvas: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border-col: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --axis-col: #475569;
+      --grid-col: rgba(100, 116, 139, 0.18);
+      --sat-fill: rgba(14, 165, 233, 0.08);
+      --sat-stroke: #0284c7;
+      --rh-stroke: rgba(2, 132, 199, 0.32);
+      --h-stroke: rgba(217, 119, 6, 0.30);
+      --dev-fill: #f8fafc;
+      --dev-stroke: #64748b;
+    }
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-main);
+      font-family: 'Inter', 'Noto Sans Thai', system-ui, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-col);
+    }
+    .subtle-box {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-col);
+    }
+
+    /* SVG Interactive Elements */
+    svg {
+      user-select: none;
+      overflow: visible;
+    }
+    .proc-hit {
+      fill: none;
+      stroke: transparent;
+      stroke-width: 18;
+      cursor: pointer;
+    }
+    .proc-path {
+      fill: none;
+      stroke-width: 3.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: opacity 0.25s ease, stroke-width 0.25s ease, filter 0.25s ease;
+      cursor: pointer;
+    }
+    .proc-flow {
+      fill: none;
+      stroke-width: 2.3;
+      stroke-dasharray: 6 10;
+      stroke-linecap: round;
+      pointer-events: none;
+      opacity: 0.78;
+      animation: flowDash 1.05s linear infinite;
+    }
+    .flow-paused .proc-flow {
+      animation-play-state: paused;
+      opacity: 0.25;
+    }
+    @keyframes flowDash {
+      from { stroke-dashoffset: 16; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .proc-group.dim .proc-path,
+    .proc-group.dim .proc-flow,
+    .proc-group.dim .proc-arrow {
+      opacity: 0.16;
+    }
+    .proc-group.active .proc-path {
+      stroke-width: 5;
+      filter: drop-shadow(0 0 6px currentColor);
+      opacity: 1;
+    }
+    .proc-group.active .proc-flow {
+      opacity: 1;
+      stroke-width: 2.9;
+    }
+
+    .dev-group {
+      cursor: pointer;
+      transition: opacity 0.25s ease, filter 0.25s ease;
+    }
+    .dev-group.dim {
+      opacity: 0.28;
+    }
+    .dev-group.active {
+      opacity: 1;
+      filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.75));
+    }
+    .dev-group.active .dev-body {
+      stroke: #f59e0b !important;
+      stroke-width: 2.6;
+    }
+
+    /* Animated Fan, Heat, Cold, Condensate Droplets, Mist */
+    .rotor-spin {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spinSlow 2.2s linear infinite;
+    }
+    .flow-paused .rotor-spin {
+      animation-play-state: paused;
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .heat-pulse {
+      animation: heatPulse 1.4s ease-in-out infinite;
+    }
+    .flow-paused .heat-pulse {
+      animation-play-state: paused;
+    }
+    @keyframes heatPulse {
+      0%, 100% { opacity: 0.35; transform: translateY(0px); }
+      50% { opacity: 1; transform: translateY(-3px); }
+    }
+
+    .drop-fall {
+      animation: dropFall 1.35s ease-in infinite;
+    }
+    .drop-fall-2 {
+      animation: dropFall 1.35s ease-in 0.45s infinite;
+    }
+    .drop-fall-3 {
+      animation: dropFall 1.35s ease-in 0.9s infinite;
+    }
+    .flow-paused .drop-fall,
+    .flow-paused .drop-fall-2,
+    .flow-paused .drop-fall-3 {
+      animation-play-state: paused;
+    }
+    @keyframes dropFall {
+      0% { opacity: 0; transform: translateY(0px); }
+      20% { opacity: 1; }
+      85% { opacity: 0.95; transform: translateY(20px); }
+      100% { opacity: 0; transform: translateY(24px); }
+    }
+
+    .mist-rise {
+      animation: mistRise 1.5s ease-out infinite;
+    }
+    .mist-rise-2 {
+      animation: mistRise 1.5s ease-out 0.55s infinite;
+    }
+    .flow-paused .mist-rise,
+    .flow-paused .mist-rise-2 {
+      animation-play-state: paused;
+    }
+    @keyframes mistRise {
+      0% { opacity: 0; transform: translateY(8px) scale(0.8); }
+      35% { opacity: 0.9; }
+      100% { opacity: 0; transform: translateY(-10px) scale(1.15); }
+    }
+
+    /* Synchronized Tracer Dot */
+    .tracer-outer {
+      fill: #f59e0b;
+      opacity: 0.35;
+    }
+    .tracer-inner {
+      fill: #fef08a;
+      stroke: #f59e0b;
+      stroke-width: 2;
+    }
+
+    /* KaTeX & Fallback Math Styling */
+    .katex { font-size: 1.02em; }
+    .katex-display { margin: 0.3rem 0; overflow-x: auto; overflow-y: hidden; }
+    .math-fb { font-family: 'Times New Roman', Georgia, serif; font-style: italic; letter-spacing: 0.01em; }
+    .math-fb sub, .math-fb sup { font-style: normal; font-size: 0.72em; }
+    .math-fb .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 2px; line-height: 1.05; }
+    .math-fb .frac-num { border-bottom: 1px solid currentColor; padding: 0 2px; font-size: 0.88em; }
+    .math-fb .frac-den { padding: 0 2px; font-size: 0.88em; }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="max-w-7xl mx-auto px-3 sm:px-5 py-4 sm:py-6 space-y-4">
+
+    <!-- Top Header -->
+    <header class="card rounded-2xl px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/30">MEE224 Thermodynamics</span>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Psychrometrics · KaTeX</span>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-500/15 text-[var(--text-muted)] border border-[var(--border-col)]">P = 101.325 kPa</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold mt-1.5 tracking-tight">กระบวนการปรับอากาศ &amp; แผนภูมิไซโครเมตริก (Air Conditioning)</h1>
+        <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-0.5">
+          เลือกกระบวนการปรับอากาศด้านล่าง เพื่อดูการเคลื่อนที่ของจุดสถานะบนแผนภูมิไซโครเมตริก (<span id="hdrAxes"></span>) พร้อมแผนผังระบบและค่าสถานะแบบเรียลไทม์
+        </p>
+      </div>
+
+      <!-- Global Controls + Navigation Back to index.html -->
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="index.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-amber-500/40 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 transition">
+          <span>←</span>
+          <span>วัฏจักรเทอร์โม (Cycle Diagrams)</span>
+        </a>
+        <button id="btnLoadExample" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-sky-500/40 bg-sky-500/15 text-sky-400 hover:bg-sky-500/25 transition" title="โหลดโจทย์ตัวอย่าง: 30°C 60%RH → 10°C sat → 20°C">
+          <span>🧪</span>
+          <span>โหลดตัวอย่างโจทย์ (Load Example)</span>
+        </button>
+        <button id="btnFlowToggle" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-emerald-500/40 bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 transition">
+          <span id="flowDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>Flow Animation</span>
+        </button>
+        <button id="btnThemeToggle" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold subtle-box hover:border-amber-500/50 transition" title="สลับโหมดสี">
+          <span id="themeIcon">☀️</span>
+          <span id="themeLabel">Light</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Process Selector Tabs (6 Air Conditioning Processes) -->
+    <nav class="card rounded-2xl p-3 space-y-2" aria-label="เลือกกระบวนการปรับอากาศ">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-400/90 w-28 shrink-0">กระบวนการ (6)</span>
+        <div id="processTabs" class="flex flex-wrap gap-1.5 flex-1"></div>
+      </div>
+    </nav>
+
+    <!-- Active Process Banner + Playback Controls + Live Readout -->
+    <section class="card rounded-2xl p-4 space-y-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 id="procTitle" class="text-lg sm:text-xl font-bold"></h2>
+            <span id="procBadge" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-500/15 text-sky-400 border border-sky-500/30"></span>
+            <span id="exampleActiveBadge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40">✓ โหมดตัวอย่างโจทย์ (30°C, 60% → 10°C sat → 20°C)</span>
+          </div>
+          <p id="procSubtitle" class="text-xs sm:text-sm text-[var(--text-muted)] mt-1"></p>
+        </div>
+
+        <!-- Legend -->
+        <div class="flex flex-wrap items-center gap-3 text-xs">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 rounded-full bg-rose-500 inline-block"></span>ให้ความร้อน (Heating)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 rounded-full bg-sky-400 inline-block"></span>ทำความเย็น / ลดชื้น</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 rounded-full bg-emerald-400 inline-block"></span>เพิ่มความชื้น (Humidify)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 rounded-full bg-violet-400 inline-block"></span>ผสมอากาศ (Mixing)</span>
+        </div>
+      </div>
+
+      <!-- Contextual Sub-controls (Humidification Mode / Mixing Mass Ratio) -->
+      <div id="contextControls" class="hidden flex flex-wrap items-center gap-3 pt-2 border-t border-[var(--border-col)] text-xs"></div>
+
+      <!-- Step Buttons & Playback Controls -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-3 border-t border-[var(--border-col)]">
+        <div id="stepBar" class="flex flex-wrap items-center gap-1.5"></div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <div class="inline-flex items-center rounded-xl overflow-hidden border border-[var(--border-col)]">
+            <button id="btnPrev" type="button" class="px-2.5 py-1.5 text-xs font-semibold subtle-box border-0 hover:bg-amber-500/20 transition" title="ขั้นก่อนหน้า (←)">◀</button>
+            <button id="btnPlay" type="button" class="px-3.5 py-1.5 text-xs font-bold bg-amber-500 text-slate-950 hover:bg-amber-400 transition flex items-center gap-1.5" title="เล่น/หยุดแอนิเมชัน (Space)">
+              <span id="playIcon">⏸</span>
+              <span id="playText">หยุดชั่วคราว</span>
+            </button>
+            <button id="btnNext" type="button" class="px-2.5 py-1.5 text-xs font-semibold subtle-box border-0 hover:bg-amber-500/20 transition" title="ขั้นถัดไป (→)">▶</button>
+          </div>
+
+          <button id="btnReset" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold subtle-box hover:border-amber-500/50 transition" title="แสดงทั้งหมด (Esc)">แสดงทั้งหมด</button>
+
+          <div class="inline-flex items-center gap-1 text-xs subtle-box rounded-xl px-2 py-1">
+            <span class="text-[var(--text-muted)]">ความเร็ว:</span>
+            <button type="button" data-speed="0.5" class="speed-btn px-1.5 py-0.5 rounded-md font-semibold hover:bg-amber-500/20 transition">0.5×</button>
+            <button type="button" data-speed="1" class="speed-btn px-1.5 py-0.5 rounded-md font-semibold bg-amber-500/25 text-amber-400">1×</button>
+            <button type="button" data-speed="2" class="speed-btn px-1.5 py-0.5 rounded-md font-semibold hover:bg-amber-500/20 transition">2×</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Process Spotlight Card -->
+      <div id="infoCard" class="subtle-box rounded-xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 border-l-4 border-l-sky-400">
+        <div class="space-y-1 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="infoBadge" class="px-2 py-0.5 rounded-md text-xs font-bold bg-sky-500/20 text-sky-400">ภาพรวมกระบวนการ</span>
+            <span id="infoDevice" class="text-xs font-semibold text-[var(--text-muted)]"></span>
+            <span id="infoConst" class="text-xs font-medium text-amber-400"></span>
+          </div>
+          <p id="infoDesc" class="text-sm leading-relaxed"></p>
+        </div>
+        <div id="infoFormulaBox" class="shrink-0 px-3.5 py-2 rounded-lg bg-black/20 dark:bg-black/30 border border-[var(--border-col)] text-center min-w-[220px]">
+          <div class="text-[10px] uppercase tracking-wider text-[var(--text-muted)] mb-0.5">สมการหลัก</div>
+          <div id="infoFormula" class="text-sm font-medium"></div>
+        </div>
+      </div>
+
+      <!-- Live State Readout Bar -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+        <div class="subtle-box rounded-xl px-3 py-2 flex flex-col">
+          <span class="text-[11px] text-[var(--text-muted)] flex items-center justify-between">
+            <span>อุณหภูมิกระเปาะแห้ง</span>
+            <span class="math-inline text-rose-400" data-tex="T"></span>
+          </span>
+          <span id="liveT" class="text-base sm:text-lg font-bold tabular-nums mt-0.5">-- °C</span>
+        </div>
+        <div class="subtle-box rounded-xl px-3 py-2 flex flex-col">
+          <span class="text-[11px] text-[var(--text-muted)] flex items-center justify-between">
+            <span>อัตราส่วนความชื้น</span>
+            <span class="math-inline text-sky-400" data-tex="\omega"></span>
+          </span>
+          <span id="liveOmega" class="text-base sm:text-lg font-bold tabular-nums mt-0.5">-- kg/kg</span>
+        </div>
+        <div class="subtle-box rounded-xl px-3 py-2 flex flex-col">
+          <span class="text-[11px] text-[var(--text-muted)] flex items-center justify-between">
+            <span>ความชื้นสัมพัทธ์</span>
+            <span class="math-inline text-emerald-400" data-tex="\phi"></span>
+          </span>
+          <span id="livePhi" class="text-base sm:text-lg font-bold tabular-nums mt-0.5">-- %</span>
+        </div>
+        <div class="subtle-box rounded-xl px-3 py-2 flex flex-col">
+          <span class="text-[11px] text-[var(--text-muted)] flex items-center justify-between">
+            <span>เอนทาลปีจำเพาะ</span>
+            <span class="math-inline text-amber-400" data-tex="h"></span>
+          </span>
+          <span id="liveH" class="text-base sm:text-lg font-bold tabular-nums mt-0.5">-- kJ/kg</span>
+        </div>
+        <div class="subtle-box rounded-xl px-3 py-2 flex flex-col col-span-2 sm:col-span-1">
+          <span class="text-[11px] text-[var(--text-muted)] flex items-center justify-between">
+            <span>จุดน้ำค้าง (Dew Point)</span>
+            <span class="math-inline text-cyan-400" data-tex="T_{\text{dp}}"></span>
+          </span>
+          <span id="liveTdp" class="text-base sm:text-lg font-bold tabular-nums mt-0.5">-- °C</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 Side-by-Side Synchronized Panels: System Diagram + Psychrometric Chart -->
+    <section id="diagramsWrap" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Panel 1: System Diagram (5 cols on lg) -->
+      <div class="card rounded-2xl p-3.5 flex flex-col lg:col-span-5">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-bold flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span>1. แผนผังระบบปรับอากาศ (System Schematic)</span>
+          </h3>
+          <span class="text-[11px] text-[var(--text-muted)]">คลิกอุปกรณ์ได้</span>
+        </div>
+        <div class="flex-1 flex items-center justify-center subtle-box rounded-xl p-2 min-h-[280px]">
+          <svg id="svgSystem" viewBox="0 0 420 270" class="w-full h-auto max-h-[340px]"></svg>
+        </div>
+        <div id="systemSummaryBar" class="mt-2.5 grid grid-cols-2 gap-2 text-xs"></div>
+      </div>
+
+      <!-- Panel 2: Psychrometric Chart (7 cols on lg) -->
+      <div class="card rounded-2xl p-3.5 flex flex-col lg:col-span-7">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <h3 class="text-sm font-bold flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            <span>2. แผนภูมิไซโครเมตริก (Psychrometric Chart, P = 101.325 kPa)</span>
+          </h3>
+          <div class="flex items-center gap-3 text-[11px] text-[var(--text-muted)]">
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-0.5 bg-sky-400 inline-block"></span><span class="math-inline" data-tex="\phi"></span> คงที่</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-0.5 border-t border-dashed border-amber-400 inline-block"></span><span class="math-inline" data-tex="h"></span> คงที่</span>
+          </div>
+        </div>
+        <div class="flex-1 flex items-center justify-center subtle-box rounded-xl p-2 min-h-[300px]">
+          <svg id="svgPsychro" viewBox="0 0 560 360" class="w-full h-auto max-h-[400px]"></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Exam Study Hub -->
+    <section class="card rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-col)] pb-3">
+        <div class="flex flex-wrap gap-1.5" role="tablist">
+          <button type="button" data-study-tab="equations" class="study-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/40 transition">
+            📐 สูตรหลัก KaTeX &amp; ตารางสถานะ
+          </button>
+          <button type="button" data-study-tab="example" class="study-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold subtle-box hover:border-amber-500/40 transition">
+            🧮 ตัวอย่างโจทย์ (Cooling + Dehum + Reheat)
+          </button>
+          <button type="button" data-study-tab="tips" class="study-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold subtle-box hover:border-amber-500/40 transition">
+            🎯 ทริคจำทิศทางบนแผนภูมิ
+          </button>
+        </div>
+        <div class="text-[11px] text-[var(--text-muted)] hidden sm:block">
+          คีย์ลัด: <kbd class="px-1.5 py-0.5 rounded subtle-box font-mono">Space</kbd> เล่น/หยุด · <kbd class="px-1.5 py-0.5 rounded subtle-box font-mono">←</kbd> <kbd class="px-1.5 py-0.5 rounded subtle-box font-mono">→</kbd> เลื่อนขั้น · <kbd class="px-1.5 py-0.5 rounded subtle-box font-mono">Esc</kbd> ดูทั้งหมด
+        </div>
+      </div>
+
+      <!-- Tab 1: Core KaTeX Equations & State Table -->
+      <div id="studyEquations" class="space-y-4">
+        <div id="coreEquationsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        <div class="overflow-x-auto rounded-xl border border-[var(--border-col)]">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="subtle-box text-[var(--text-muted)] text-xs uppercase">
+                <th class="py-2.5 px-3">สถานะ</th>
+                <th class="py-2.5 px-3">ตำแหน่งในระบบ</th>
+                <th class="py-2.5 px-3">T (°C)</th>
+                <th class="py-2.5 px-3"><span class="math-inline" data-tex="\phi"></span> (%)</th>
+                <th class="py-2.5 px-3"><span class="math-inline" data-tex="P_v"></span> (kPa)</th>
+                <th class="py-2.5 px-3"><span class="math-inline" data-tex="\omega"></span> (kg/kg da)</th>
+                <th class="py-2.5 px-3"><span class="math-inline" data-tex="h"></span> (kJ/kg da)</th>
+                <th class="py-2.5 px-3"><span class="math-inline" data-tex="T_{\text{dp}}"></span> (°C)</th>
+              </tr>
+            </thead>
+            <tbody id="stateTableBody" class="divide-y divide-[var(--border-col)]"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 2: Worked Example Breakdown -->
+      <div id="studyExample" class="hidden space-y-4">
+        <div class="subtle-box rounded-xl p-4 space-y-3 border-l-4 border-l-amber-400">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-sm sm:text-base font-bold text-amber-400">
+              ตัวอย่างโจทย์มาตรฐาน MEE224: ลดอุณหภูมิ + ลดความชื้น + อุ่นอากาศ (Cooling + Dehumidification + Reheating)
+            </h4>
+            <button id="btnLoadExample2" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500/20 text-sky-400 border border-sky-500/40 hover:bg-sky-500/30 transition">
+              ▶ แสดงบนแผนภูมิไซโครเมตริก
+            </button>
+          </div>
+          <p class="text-xs sm:text-sm leading-relaxed text-[var(--text-muted)]">
+            อากาศชื้นที่ <strong class="text-[var(--text-main)]">30°C, ความชื้นสัมพัทธ์ 60%, ความดัน P = 101.325 kPa</strong> ไหลผ่านคอยล์เย็นจนออกที่สถานะอิ่มตัว <strong class="text-[var(--text-main)]">10°C (φ = 100%)</strong> จากนั้นไหลผ่านคอยล์อุ่น (Reheater) จนมีอุณหภูมิ <strong class="text-[var(--text-main)]">20°C</strong> จงหาสมบัติแต่ละสถานะ ปริมาณน้ำกลั่นตัว ภาระคอยล์เย็น และภาระการอุ่นอากาศ
+          </p>
+          <div id="workedExampleSteps" class="grid grid-cols-1 lg:grid-cols-3 gap-3 pt-1"></div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Exam Direction Cheat Sheet -->
+      <div id="studyTips" class="hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="subtle-box rounded-xl p-4 space-y-2.5">
+            <h4 class="text-sm font-bold text-sky-400 flex items-center gap-2">
+              <span>🧭</span>
+              <span>เข็มทิศจำทิศทางบนแผนภูมิไซโครเมตริก</span>
+            </h4>
+            <ul class="space-y-2 text-xs sm:text-sm leading-relaxed list-disc pl-5">
+              <li><strong>ไปทางขวาในแนวนอน (<span class="math-inline" data-tex="\omega = \text{const}"></span>):</strong> Sensible Heating — <span class="math-inline" data-tex="T \uparrow,\; h \uparrow,\; \phi \downarrow"></span> (ความชื้นสัมพัทธ์ลดลงแม้น้ำในอากาศเท่าเดิม เพราะ <span class="math-inline" data-tex="P_{\text{sat}}"></span> สูงขึ้น)</li>
+              <li><strong>ไปทางซ้ายในแนวนอน (<span class="math-inline" data-tex="\omega = \text{const}"></span>):</strong> Sensible Cooling — <span class="math-inline" data-tex="T \downarrow,\; h \downarrow,\; \phi \uparrow"></span> จนกว่าจะชนเส้นอิ่มตัวที่จุดน้ำค้าง <span class="math-inline" data-tex="T_{\text{dp}}"></span></li>
+              <li><strong>ซ้ายจนชนเส้นอิ่มตัว แล้วไต่ลงตามเส้น <span class="math-inline" data-tex="\phi = 100\%"></span>:</strong> Cooling &amp; Dehumidification — เกิดหยดน้ำกลั่นตัว (<span class="math-inline" data-tex="\omega_1 - \omega_2"></span>) ไหลออกทางถาดน้ำทิ้ง</li>
+              <li><strong>ขึ้นตรง (Steam) vs เฉียงขึ้นซ้ายตามเส้น <span class="math-inline" data-tex="h"></span> คงที่ (Spray):</strong> ฉีดไอน้ำทำให้อุณหภูมิใกล้เคียงเดิมและ <span class="math-inline" data-tex="h \uparrow"></span> ส่วนฉีดละอองน้ำ (Evaporative) ระเหยดึงความร้อนแฝงจากอากาศเอง ทำให้ <span class="math-inline" data-tex="T \downarrow"></span> แต่ <span class="math-inline" data-tex="h \approx \text{const}"></span></li>
+              <li><strong>เส้นตรงเชื่อมระหว่างจุด 1 กับ 2:</strong> Adiabatic Mixing — จุดผสม 3 อยู่บนเส้นตรงเชื่อม 1–2 เสมอ และจะเข้าใกล้สายที่มีอัตราการไหลมวลอากาศแห้ง (<span class="math-inline" data-tex="\dot{m}_a"></span>) มากกว่า</li>
+            </ul>
+          </div>
+          <div class="subtle-box rounded-xl p-4 space-y-2.5">
+            <h4 class="text-sm font-bold text-amber-400 flex items-center gap-2">
+              <span>⚠️</span>
+              <span>จุดพลาดบ่อยในห้องสอบ MEE224</span>
+            </h4>
+            <ul class="space-y-2 text-xs sm:text-sm leading-relaxed list-disc pl-5">
+              <li><strong>หน่วยของ <span class="math-inline" data-tex="\omega"></span>:</strong> สูตรเอนทาลปี <span class="math-inline" data-tex="h = 1.005T + \omega(2501 + 1.88T)"></span> ต้องแทน <span class="math-inline" data-tex="\omega"></span> เป็น <strong>kg/kg dry air</strong> (เช่น 0.0160) ห้ามแทนเป็น g/kg (16.0)</li>
+              <li><strong>พจน์น้ำกลั่นตัวในสมการคอยล์เย็น:</strong> <span class="math-inline" data-tex="q_{\text{out}} = (h_1 - h_2) - (\omega_1 - \omega_2)h_f"></span> โดย <span class="math-inline" data-tex="h_f"></span> คิดที่อุณหภูมิทางออก <span class="math-inline" data-tex="T_2"></span> (เช่นที่ 10°C, <span class="math-inline" data-tex="h_f \approx 42.0\text{ kJ/kg}"></span>)</li>
+              <li><strong>ค่าคงที่ 0.622:</strong> มาจากอัตราส่วนมวลโมเลกุลน้ำต่ออากาศแห้ง <span class="math-inline" data-tex="M_v / M_a = 18.015 / 28.965 \approx 0.622"></span></li>
+              <li><strong>ความดันบรรยากาศมาตรฐาน:</strong> ใช้ <span class="math-inline" data-tex="P = 101.325\text{ kPa}"></span> เสมอเว้นแต่โจทย์กำหนดความสูงหรือความดันอื่น</li>
+              <li><strong>ช่วง Reheat:</strong> อากาศหลังคอยล์เย็นที่ 10°C, 100%RH เย็นและชื้นเกินไป ต้องอุ่นกลับไป ~20°C เพื่อให้ได้ <span class="math-inline" data-tex="\phi \approx 50\%"></span> ที่สบายตัว</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. KaTeX Renderer (matching index.html with clean fallback)
+    // =========================================================================
+    function fallbackFormatTex(tex) {
+      let s = tex
+        .replace(/\\text\{([^}]*)\}/g, '<span style="font-style:normal">$1</span>')
+        .replace(/\\left\(/g, '(').replace(/\\right\)/g, ')')
+        .replace(/\\quad/g, ' &nbsp; ').replace(/\\;/g, ' ').replace(/\\,/g, ' ')
+        .replace(/\\omega/g, 'ω').replace(/\\phi/g, 'φ').replace(/\\Delta/g, 'Δ')
+        .replace(/\\approx/g, '≈').replace(/\\implies/g, '⇒').replace(/\\iff/g, '⇔')
+        .replace(/\\uparrow/g, '↑').replace(/\\downarrow/g, '↓').replace(/\\cdot/g, '·')
+        .replace(/\\dot\{Q\}/g, 'Q̇').replace(/\\dot\{m\}/g, 'ṁ')
+        .replace(/\\circ/g, '°');
+      s = s.replace(/_\{([^{}]*)\}/g, '<sub>$1</sub>').replace(/_([A-Za-z0-9])/g, '<sub>$1</sub>');
+      s = s.replace(/\^\{([^{}]*)\}/g, '<sup>$1</sup>').replace(/\^([A-Za-z0-9])/g, '<sup>$1</sup>');
+      for (let i = 0; i < 3; i++) {
+        s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '<span class="frac"><span class="frac-num">$1</span><span class="frac-den">$2</span></span>');
+      }
+      return `<span class="math-fb">${s}</span>`;
+    }
+
+    function renderTex(tex, displayMode = false) {
+      if (window.katex && typeof window.katex.renderToString === 'function') {
+        try {
+          return window.katex.renderToString(tex, {
+            displayMode,
+            throwOnError: false,
+            strict: false,
+          });
+        } catch (err) {
+          return fallbackFormatTex(tex);
+        }
+      }
+      return fallbackFormatTex(tex);
+    }
+
+    // =========================================================================
+    // 2. Psychrometric Thermodynamics Engine (P = 101.325 kPa)
+    // =========================================================================
+    const P_ATM = 101.325; // kPa
+    const MOLAR_RATIO = 0.622; // 18.015 / 28.965
+    const CP_AIR = 1.005; // kJ/(kg·°C)
+    const HG_0 = 2501.0; // kJ/kg (h_g of water vapor at 0 °C)
+    const CP_VAP = 1.88; // kJ/(kg·°C) (c_p of water vapor)
+
+    // Arden Buck equation for saturation vapor pressure (kPa) for T in °C
+    function psatKpa(T) {
+      return 0.61121 * Math.exp((18.678 - T / 234.5) * (T / (257.14 + T)));
+    }
+
+    function omegaFromPv(Pv, P = P_ATM) {
+      const clamped = Math.max(0, Math.min(Pv, P * 0.95));
+      return (MOLAR_RATIO * clamped) / (P - clamped);
+    }
+
+    function pvFromOmega(omega, P = P_ATM) {
+      const w = Math.max(0, omega);
+      return (w * P) / (MOLAR_RATIO + w);
+    }
+
+    function enthalpyFromTOmega(T, omega) {
+      return CP_AIR * T + omega * (HG_0 + CP_VAP * T);
+    }
+
+    function omegaFromTH(T, h) {
+      return (h - CP_AIR * T) / (HG_0 + CP_VAP * T);
+    }
+
+    // Invert psatKpa(T) via bisection to get dew point (°C)
+    function dewPointFromPv(Pv) {
+      if (Pv <= 0.001) return -20;
+      let lo = -30;
+      let hi = 70;
+      for (let i = 0; i < 32; i++) {
+        const mid = 0.5 * (lo + hi);
+        if (psatKpa(mid) < Pv) lo = mid;
+        else hi = mid;
+      }
+      return 0.5 * (lo + hi);
+    }
+
+    function hfWater(T) {
+      // Liquid water enthalpy h_f ≈ 4.186 * T (kJ/kg), matches 42.0 kJ/kg at 10°C closely
+      return 4.186 * T;
+    }
+
+    function stateFromTPhi(T, phiPct, P = P_ATM) {
+      const phi = Math.max(0, Math.min(100, phiPct)) / 100;
+      const Psat = psatKpa(T);
+      const Pv = phi * Psat;
+      const omega = omegaFromPv(Pv, P);
+      const h = enthalpyFromTOmega(T, omega);
+      const Tdp = dewPointFromPv(Pv);
+      return { T, phi: phi * 100, Psat, Pv, omega, h, Tdp };
+    }
+
+    function stateFromTOmega(T, omega, P = P_ATM) {
+      const Psat = psatKpa(T);
+      const maxOmega = omegaFromPv(Psat, P);
+      const w = Math.max(0, Math.min(omega, maxOmega));
+      const Pv = pvFromOmega(w, P);
+      const phi = Math.min(100, (Pv / Psat) * 100);
+      const h = enthalpyFromTOmega(T, w);
+      const Tdp = dewPointFromPv(Pv);
+      return { T, phi, Psat, Pv, omega: w, h, Tdp };
+    }
+
+    // Solve temperature on constant-enthalpy line at target relative humidity phiPct
+    function stateOnConstH(hTarget, phiPct, P = P_ATM) {
+      let lo = 0;
+      let hi = 50;
+      for (let i = 0; i < 32; i++) {
+        const mid = 0.5 * (lo + hi);
+        const st = stateFromTPhi(mid, phiPct, P);
+        if (st.h < hTarget) lo = mid;
+        else hi = mid;
+      }
+      return stateFromTPhi(0.5 * (lo + hi), phiPct, P);
+    }
+
+    // =========================================================================
+    // 3. Process Definitions (All 6 Required Air Conditioning Processes)
+    // =========================================================================
+    const ROLE_COLOR = {
+      heat: '#f43f5e',   // Rose
+      cool: '#38bdf8',   // Sky
+      hum: '#10b981',    // Emerald
+      mix: '#a78bfa',    // Violet
+      accent: '#f59e0b', // Amber
+    };
+
+    const appState = {
+      processId: 'cool_dehum_reheat',
+      humidMode: 'steam', // 'steam' | 'spray'
+      mixRatio: 0.4,      // m1 / (m1 + m2)
+      exampleLoaded: false,
+      activeStep: null,   // null = overview/all, or segment index 0..N-1
+      playing: true,
+      flowAnim: true,
+      speed: 1,
+      animProgress: 0,    // 0..1 along active path(s)
+      studyTab: 'equations',
+    };
+
+    const PROCESS_TABS = [
+      { id: 'sensible_heating', short: '1. Sensible Heating', thai: 'ให้ความร้อนสัมผัส' },
+      { id: 'sensible_cooling', short: '2. Sensible Cooling', thai: 'ทำความเย็นสัมผัส' },
+      { id: 'cooling_dehum', short: '3. Cooling + Dehum', thai: 'เย็น + ลดความชื้น' },
+      { id: 'cool_dehum_reheat', short: '4. Cool + Dehum + Reheat', thai: 'ครบชุด 3 สถานะ' },
+      { id: 'humidification', short: '5. Humidification', thai: 'เพิ่มความชื้น' },
+      { id: 'adiabatic_mixing', short: '6. Adiabatic Mixing', thai: 'ผสมอากาศ 2 สาย' },
+    ];
+
+    function buildProcessModel(id) {
+      if (id === 'sensible_heating') {
+        const s1 = stateFromTPhi(16, 70);
+        const s2 = stateFromTOmega(34, s1.omega);
+        const qIn = s2.h - s1.h;
+        return {
+          id,
+          title: '1. Sensible Heating (การให้ความร้อนสัมผัส)',
+          badge: 'ω คงที่ · จุดเคลื่อนที่ไปทางขวา',
+          subtitle: 'อากาศไหลผ่านคอยล์ร้อนโดยไม่มีการเติมหรือดึงน้ำออก ทำให้อุณหภูมิและเอนทาลปีสูงขึ้น แต่ความชื้นสัมพัทธ์ลดลง',
+          overviewDesc: 'เส้นกระบวนการ 1 → 2 เป็นเส้นตรงแนวนอนไปทางขวา (ω คงที่) เพราะไม่มีการเปลี่ยนแปลงมวลไอน้ำในอากาศ แต่เมื่อ T เพิ่มขึ้น Psat เพิ่มขึ้น ทำให้ φ ลดลง',
+          overviewFormula: 'q_{\\text{in}} = h_2 - h_1 \\approx c_{p,\\text{eff}}(T_2 - T_1)',
+          states: [
+            { label: '1', name: 'ทางเข้าคอยล์ร้อน (Inlet)', ...s1 },
+            { label: '2', name: 'ทางออกคอยล์ร้อน (Outlet)', ...s2 },
+          ],
+          segments: [
+            {
+              id: 'seg-12',
+              label: '1 → 2 ให้ความร้อนสัมผัส',
+              device: 'Heating Coil (คอยล์ร้อน)',
+              deviceKey: 'heater',
+              role: 'heat',
+              constNote: 'ω = const, T ↑, φ ↓, h ↑',
+              desc: 'อากาศรับความร้อนสัมผัสจากคอยล์ร้อนโดยไม่เติมไอน้ำ อัตราส่วนความชื้น ω คงที่ จุดสถานะเคลื่อนที่ไปทางขวาในแนวนอน',
+              formula: `q_{\\text{in}} = h_2 - h_1 = ${qIn.toFixed(1)}\\text{ kJ/kg da}`,
+              sampleAt: (t) => stateFromTOmega(s1.T + (s2.T - s1.T) * t, s1.omega),
+              sysPath: [[78, 135], [342, 135]],
+            },
+          ],
+          metrics: [
+            { label: 'ภาระคอยล์ร้อน (q_in)', value: `${qIn.toFixed(1)} kJ/kg da`, color: 'text-rose-400' },
+            { label: 'ความชื้นสัมพัทธ์ (φ₁ → φ₂)', value: `${s1.phi.toFixed(1)}% → ${s2.phi.toFixed(1)}%`, color: 'text-emerald-400' },
+          ],
+          systemType: 'heater',
+        };
+      }
+
+      if (id === 'sensible_cooling') {
+        const s1 = stateFromTPhi(35, 38);
+        const s2 = stateFromTOmega(22, s1.omega); // Tdp ≈ 18.4°C, stays safely above dew point
+        const qOut = s1.h - s2.h;
+        return {
+          id,
+          title: '2. Sensible Cooling (การทำความเย็นสัมผัส)',
+          badge: 'ω คงที่ · จุดเคลื่อนที่ไปทางซ้าย (T₂ > T_dp)',
+          subtitle: 'อากาศไหลผ่านคอยล์เย็นโดยอุณหภูมิยังสูงกว่าจุดน้ำค้าง (T_dp) จึงยังไม่เกิดหยดน้ำกลั่นตัว',
+          overviewDesc: 'เส้นกระบวนการ 1 → 2 เคลื่อนที่ไปทางซ้ายในแนวนอน (ω คงที่) เพราะอุณหภูมิทางออกยังสูงกว่าจุดน้ำค้าง ทำให้ φ เพิ่มขึ้นแต่ยังต่ำกว่า 100%',
+          overviewFormula: 'q_{\\text{out}} = h_1 - h_2,\\quad \\omega_1 = \\omega_2',
+          states: [
+            { label: '1', name: 'ทางเข้าคอยล์เย็น (Inlet)', ...s1 },
+            { label: '2', name: 'ทางออกคอยล์เย็น (T₂ > T_dp)', ...s2 },
+          ],
+          segments: [
+            {
+              id: 'seg-12',
+              label: '1 → 2 ทำความเย็นสัมผัส',
+              device: 'Cooling Coil (คอยล์เย็น — ไม่มีน้ำกลั่นตัว)',
+              deviceKey: 'cooler',
+              role: 'cool',
+              constNote: 'ω = const, T ↓, φ ↑, h ↓',
+              desc: 'ดึงความร้อนสัมผัสออกจากอากาศโดยอุณหภูมิยังไม่ต่ำถึงจุดน้ำค้าง จุดสถานะเคลื่อนที่ไปทางซ้ายในแนวนอนและไม่มีหยดน้ำกลั่นตัว',
+              formula: `q_{\\text{out}} = h_1 - h_2 = ${qOut.toFixed(1)}\\text{ kJ/kg da}`,
+              sampleAt: (t) => stateFromTOmega(s1.T + (s2.T - s1.T) * t, s1.omega),
+              sysPath: [[78, 135], [342, 135]],
+            },
+          ],
+          metrics: [
+            { label: 'ภาระคอยล์เย็น (q_out)', value: `${qOut.toFixed(1)} kJ/kg da`, color: 'text-sky-400' },
+            { label: 'จุดน้ำค้าง (T_dp)', value: `${s1.Tdp.toFixed(1)} °C (< T₂)`, color: 'text-cyan-400' },
+          ],
+          systemType: 'cooler_dry',
+        };
+      }
+
+      if (id === 'cooling_dehum') {
+        const s1 = stateFromTPhi(32, 65);
+        const sDp = stateFromTPhi(s1.Tdp, 100);
+        const s2 = stateFromTPhi(12, 100);
+        const cond = s1.omega - s2.omega;
+        const qOut = (s1.h - s2.h) - cond * hfWater(s2.T);
+        return {
+          id,
+          title: '3. Cooling with Dehumidification (ทำความเย็นพร้อมลดความชื้น)',
+          badge: 'ซ้ายถึงจุดน้ำค้าง → ไต่ลงตามเส้นอิ่มตัว φ = 100%',
+          subtitle: 'อากาศเย็นลงต่ำกว่าจุดน้ำค้าง ทำให้ไอน้ำกลั่นตัวเป็นหยดน้ำไหลออกจากคอยล์เย็น',
+          overviewDesc: 'แบ่งเป็น 2 ช่วงต่อเนื่อง: (ก) เย็นตัวในแนวนอนจนชนเส้นอิ่มตัวที่จุดน้ำค้าง T_dp และ (ข) เย็นลงต่อตามเส้นอิ่มตัว φ = 100% พร้อมปล่อยน้ำกลั่นตัว ω₁ − ω₂',
+          overviewFormula: 'q_{\\text{out}} = (h_1 - h_2) - (\\omega_1 - \\omega_2)h_f',
+          states: [
+            { label: '1', name: 'อากาศชื้นขาเข้า (Inlet)', ...s1 },
+            { label: 'dp', name: 'จุดน้ำค้าง (Dew Point, φ = 100%)', ...sDp },
+            { label: '2', name: 'ทางออกคอยล์เย็น (Saturated)', ...s2 },
+          ],
+          segments: [
+            {
+              id: 'seg-1dp',
+              label: '1 → dp เย็นตัวถึงจุดน้ำค้าง',
+              device: 'Cooling Coil (ช่วง Sensible)',
+              deviceKey: 'cooler',
+              role: 'cool',
+              constNote: 'ω = const จนถึง φ = 100%',
+              desc: 'อากาศถูกทำให้เย็นลงที่อัตราส่วนความชื้นคงที่จนอุณหภูมิลดถึงจุดน้ำค้าง (T_dp) และความชื้นสัมพัทธ์แตะ 100%',
+              formula: `T_1 = ${s1.T.toFixed(1)}^\\circ\\text{C} \\to T_{\\text{dp}} = ${sDp.T.toFixed(1)}^\\circ\\text{C}`,
+              sampleAt: (t) => stateFromTOmega(s1.T + (sDp.T - s1.T) * t, s1.omega),
+              sysPath: [[78, 135], [210, 135]],
+            },
+            {
+              id: 'seg-dp2',
+              label: 'dp → 2 กลั่นตัวตามเส้นอิ่มตัว',
+              device: 'Cooling Coil + Drain Pan (น้ำกลั่นตัว)',
+              deviceKey: 'cooler',
+              role: 'cool',
+              constNote: 'φ = 100%, ω ↓, เกิดหยดน้ำกลั่นตัว',
+              desc: 'เมื่อเย็นลงต่ำกว่าจุดน้ำค้าง ไอน้ำส่วนเกินจะกลั่นตัวเป็นหยดน้ำไหลลงถาดน้ำทิ้ง จุดสถานะเคลื่อนที่ลงตามเส้นโค้งอิ่มตัว',
+              formula: `\\omega_1 - \\omega_2 = ${cond.toFixed(4)}\\text{ kg/kg da}`,
+              sampleAt: (t) => stateFromTPhi(sDp.T + (s2.T - sDp.T) * t, 100),
+              sysPath: [[210, 135], [342, 135]],
+            },
+          ],
+          metrics: [
+            { label: 'น้ำกลั่นตัว (ω₁ − ω₂)', value: `${cond.toFixed(4)} kg/kg da`, color: 'text-cyan-400' },
+            { label: 'ภาระคอยล์เย็น (q_out)', value: `${qOut.toFixed(1)} kJ/kg da`, color: 'text-sky-400' },
+          ],
+          systemType: 'cooler_wet',
+        };
+      }
+
+      if (id === 'cool_dehum_reheat') {
+        // Exact worked example parameters: 30°C 60% -> 10°C sat -> 20°C
+        const s1 = stateFromTPhi(30, 60);
+        const sDp = stateFromTPhi(s1.Tdp, 100);
+        const s2 = stateFromTPhi(10, 100);
+        const s3 = stateFromTOmega(20, s2.omega);
+        const cond = s1.omega - s2.omega;
+        const qCool = (s1.h - s2.h) - cond * hfWater(s2.T);
+        const qReheat = s3.h - s2.h;
+        return {
+          id,
+          title: '4. Cooling + Dehumidification + Reheating (ระบบปรับอากาศครบชุด)',
+          badge: '3 สถานะ (1 → dp → 2 → 3) · ตัวอย่างมาตรฐาน',
+          subtitle: 'ลดอุณหภูมิและความชื้นผ่านคอยล์เย็นจนอิ่มตัว จากนั้นอุ่นอากาศกลับเพื่อคุมอุณหภูมิและความชื้นสัมพัทธ์ให้อยู่ในโซนสบาย',
+          overviewDesc: '1 → 2 ทำความเย็นพร้อมลดความชื้น (ชนเส้นอิ่มตัวที่ 21.4°C แล้วไต่ลงถึง 10°C อิ่มตัว) ตามด้วย 2 → 3 อุ่นอากาศสัมผัสที่ ω คงที่ไปที่ 20°C ได้ φ ≈ 52%',
+          overviewFormula: `q_{\\text{cool}} \\approx ${qCool.toFixed(1)},\\quad q_{\\text{reheat}} \\approx ${qReheat.toFixed(1)}\\text{ kJ/kg da}`,
+          states: [
+            { label: '1', name: 'อากาศขาเข้า (Inlet)', ...s1 },
+            { label: 'dp', name: 'จุดน้ำค้าง (Dew Point)', ...sDp },
+            { label: '2', name: 'ทางออกคอยล์เย็น (Saturated)', ...s2 },
+            { label: '3', name: 'ทางออกคอยล์อุ่น (Supply Air)', ...s3 },
+          ],
+          segments: [
+            {
+              id: 'seg-1dp',
+              label: '1 → dp เย็นตัวถึงจุดน้ำค้าง',
+              device: 'Cooling Coil (ช่วง Sensible)',
+              deviceKey: 'cooler',
+              role: 'cool',
+              constNote: 'ω = 0.0160 คงที่, T: 30 → 21.4°C',
+              desc: 'อากาศร้อนชื้น 30°C, 60%RH ถูกทำให้เย็นลงที่ ω คงที่จนถึงจุดน้ำค้าง 21.4°C',
+              formula: `P_v = ${s1.Pv.toFixed(3)}\\text{ kPa},\\; T_{\\text{dp}} = ${sDp.T.toFixed(1)}^\\circ\\text{C}`,
+              sampleAt: (t) => stateFromTOmega(s1.T + (sDp.T - s1.T) * t, s1.omega),
+              sysPath: [[62, 135], [160, 135]],
+            },
+            {
+              id: 'seg-dp2',
+              label: 'dp → 2 ลดความชื้นตามเส้นอิ่มตัว',
+              device: 'Cooling Coil (กลั่นตัวเป็นหยดน้ำ)',
+              deviceKey: 'cooler',
+              role: 'cool',
+              constNote: 'φ = 100%, ω: 0.0160 → 0.0076',
+              desc: 'เย็นตัวต่อตามเส้นอิ่มตัวจนออกที่ 10°C อิ่มตัว ปล่อยน้ำกลั่นตัว 0.0084 kg/kg da ภาระคอยล์เย็นประมาณ 41.4 kJ/kg da',
+              formula: `q_{\\text{cool}} = (h_1 - h_2) - (\\omega_1 - \\omega_2)h_f \\approx ${qCool.toFixed(1)}\\text{ kJ/kg da}`,
+              sampleAt: (t) => stateFromTPhi(sDp.T + (s2.T - sDp.T) * t, 100),
+              sysPath: [[160, 135], [235, 135]],
+            },
+            {
+              id: 'seg-23',
+              label: '2 → 3 อุ่นอากาศ (Reheating)',
+              device: 'Reheat Coil (คอยล์อุ่น)',
+              deviceKey: 'heater',
+              role: 'heat',
+              constNote: 'ω = 0.0076 คงที่, T: 10 → 20°C, φ → 52%',
+              desc: 'อากาศอิ่มตัวที่ 10°C ถูกอุ่นแบบ Sensible ไปที่ 20°C โดย ω คงที่ ความชื้นสัมพัทธ์ลดลงเหลือ ~52% เหมาะสำหรับจ่ายเข้าห้อง',
+              formula: `q_{\\text{reheat}} = h_3 - h_2 \\approx ${qReheat.toFixed(1)}\\text{ kJ/kg da}`,
+              sampleAt: (t) => stateFromTOmega(s2.T + (s3.T - s2.T) * t, s2.omega),
+              sysPath: [[235, 135], [362, 135]],
+            },
+          ],
+          metrics: [
+            { label: 'ภาระคอยล์เย็น / น้ำกลั่นตัว', value: `${qCool.toFixed(1)} kJ/kg · ${cond.toFixed(4)} kg/kg`, color: 'text-sky-400' },
+            { label: 'ภาระ Reheat / φ₃ ทางออก', value: `${qReheat.toFixed(1)} kJ/kg · ${s3.phi.toFixed(1)}%`, color: 'text-rose-400' },
+          ],
+          systemType: 'cool_reheat',
+        };
+      }
+
+      if (id === 'humidification') {
+        const s1 = stateFromTPhi(32, 25);
+        const sSteam = stateFromTOmega(32.8, stateFromTPhi(32, 65).omega);
+        const sSpray = stateOnConstH(s1.h, 75);
+        const isSteam = appState.humidMode === 'steam';
+        const s2 = isSteam ? sSteam : sSpray;
+        const deltaW = s2.omega - s1.omega;
+        const deltaH = s2.h - s1.h;
+        return {
+          id,
+          title: '5. Humidification (การเพิ่มความชื้น)',
+          badge: isSteam ? 'Steam Injection · จุดขึ้นตรง (T ≈ const)' : 'Evaporative Spray · เฉียงขึ้นซ้ายตามเส้น h คงที่',
+          subtitle: isSteam
+            ? 'ฉีดไอน้ำเข้ากระแสอากาศ: อัตราส่วนความชื้น ω และเอนทาลปี h เพิ่มขึ้นอย่างชัดเจน โดยอุณหภูมิแทบไม่เปลี่ยน'
+            : 'ฉีดละอองน้ำเย็นให้ระเหยแบบอะเดียแบติก: เอนทาลปี h คงที่ อุณหภูมิกระเปาะแห้งลดลงพร้อมความชื้นที่สูงขึ้น',
+          overviewDesc: isSteam
+            ? 'โหมด Steam Injection: เส้นกระบวนการพุ่งขึ้นเกือบตั้งฉาก (ω ↑, h ↑, T คงที่หรือเพิ่มเล็กน้อย) เส้นประสีเขียวอ่อนแสดงโหมด Evaporative Spray เพื่อเปรียบเทียบ'
+            : 'โหมด Evaporative Spray: เส้นกระบวนการเคลื่อนขึ้นซ้ายตามเส้นเอนทาลปีคงที่ (h ≈ const, T ↓, ω ↑, φ ↑) เส้นประแสดงโหมด Steam Injection เพื่อเปรียบเทียบ',
+          overviewFormula: isSteam
+            ? '\\dot{m}_w / \\dot{m}_a = \\omega_2 - \\omega_1,\\quad h_2 > h_1'
+            : 'h_2 \\approx h_1,\\quad T_2 < T_1,\\quad \\omega_2 > \\omega_1',
+          states: [
+            { label: '1', name: 'อากาศแห้งขาเข้า (Dry Inlet)', ...s1 },
+            { label: '2', name: isSteam ? 'ทางออกหลังฉีดไอน้ำ (Steam)' : 'ทางออกหลังฉีดละอองน้ำ (Spray)', ...s2 },
+          ],
+          referenceLine: isSteam
+            ? { label: 'Spray (h=const)', from: s1, to: sSpray }
+            : { label: 'Steam (T≈const)', from: s1, to: sSteam },
+          segments: [
+            {
+              id: 'seg-12',
+              label: isSteam ? '1 → 2 ฉีดไอน้ำ (Steam Injection)' : '1 → 2 ฉีดละอองน้ำ (Evaporative Spray)',
+              device: isSteam ? 'Steam Humidifier (หัวฉีดไอน้ำ)' : 'Evaporative Spray Washer (หัวฉีดละอองน้ำ)',
+              deviceKey: 'humidifier',
+              role: 'hum',
+              constNote: isSteam ? 'T ≈ const, ω ↑, φ ↑, h ↑' : 'h = const, T ↓, ω ↑, φ ↑',
+              desc: isSteam
+                ? 'ไอน้ำร้อนนำความร้อนแฝงเข้ามาด้วย ทำให้จุดสถานะเคลื่อนที่ขึ้นตรงบนแผนภูมิไซโครเมตริก'
+                : 'น้ำระเหยโดยดึงความร้อนสัมผัสจากอากาศเอง จึงเป็นการเพิ่มความชื้นแบบอะเดียแบติกตามเส้น h คงที่',
+              formula: isSteam
+                ? `\\Delta\\omega = +${deltaW.toFixed(4)}\\text{ kg/kg},\\; \\Delta h = +${deltaH.toFixed(1)}\\text{ kJ/kg}`
+                : `\\Delta\\omega = +${deltaW.toFixed(4)}\\text{ kg/kg},\\; h \\approx ${s1.h.toFixed(1)}\\text{ kJ/kg (const)}`,
+              sampleAt: (t) => {
+                if (isSteam) {
+                  return stateFromTOmega(s1.T + (s2.T - s1.T) * t, s1.omega + (s2.omega - s1.omega) * t);
+                }
+                const Tcur = s1.T + (s2.T - s1.T) * t;
+                return stateFromTOmega(Tcur, omegaFromTH(Tcur, s1.h));
+              },
+              sysPath: [[78, 135], [342, 135]],
+            },
+          ],
+          metrics: [
+            { label: 'น้ำที่เติม (ω₂ − ω₁)', value: `+${deltaW.toFixed(4)} kg/kg da`, color: 'text-emerald-400' },
+            { label: 'เปลี่ยนอุณหภูมิ / เอนทาลปี', value: `${(s2.T - s1.T >= 0 ? '+' : '') + (s2.T - s1.T).toFixed(1)}°C · ${(deltaH >= 0 ? '+' : '') + deltaH.toFixed(1)} kJ/kg`, color: 'text-amber-400' },
+          ],
+          systemType: isSteam ? 'humidifier_steam' : 'humidifier_spray',
+        };
+      }
+
+      // 6. Adiabatic Mixing of Two Air Streams
+      const s1 = stateFromTPhi(36, 60); // Outdoor warm humid air
+      const s2 = stateFromTPhi(20, 45); // Return cool dry air
+      const r = appState.mixRatio;      // fraction of stream 1: m1 / (m1 + m2)
+      const w3 = r * s1.omega + (1 - r) * s2.omega;
+      const h3 = r * s1.h + (1 - r) * s2.h;
+      const T3 = (h3 - w3 * HG_0) / (CP_AIR + w3 * CP_VAP);
+      const s3 = stateFromTOmega(T3, w3);
+      return {
+        id: 'adiabatic_mixing',
+        title: '6. Adiabatic Mixing of Two Air Streams (การผสมอากาศ 2 สาย)',
+        badge: `สัดส่วนมวล ṁ₁/(ṁ₁+ṁ₂) = ${Math.round(r * 100)}%`,
+        subtitle: 'ผสมอากาศภายนอก (สาย 1) กับอากาศหมุนเวียนกลับ (สาย 2) แบบอะเดียแบติก จุดผสม 3 อยู่บนเส้นตรงเชื่อม 1–2 ตามกฎคาน (Lever Rule)',
+        overviewDesc: 'จากสมดุลมวลและสมดุลพลังงาน จุดผสม 3 จะอยู่บนเส้นตรงเชื่อมจุด 1 กับ 2 เสมอ ยิ่งอัตราการไหลมวลของสาย 1 มาก จุด 3 ยิ่งขยับเข้าใกล้จุด 1',
+        overviewFormula: '\\frac{\\dot{m}_1}{\\dot{m}_2} = \\frac{\\omega_2 - \\omega_3}{\\omega_3 - \\omega_1} = \\frac{h_2 - h_3}{h_3 - h_1}',
+        states: [
+          { label: '1', name: `อากาศภายนอก (${Math.round(r * 100)}% มวล)`, ...s1 },
+          { label: '2', name: `อากาศหมุนเวียน (${Math.round((1 - r) * 100)}% มวล)`, ...s2 },
+          { label: '3', name: 'อากาศผสมขาออก (Mixed Air)', ...s3 },
+        ],
+        segments: [
+          {
+            id: 'seg-13',
+            label: '1 → 3 สายอากาศภายนอกเข้าผสม',
+            device: 'Mixing Chamber (สาย 1: อากาศภายนอก)',
+            deviceKey: 'mixer',
+            role: 'heat',
+            constNote: `สัดส่วนมวลสาย 1 = ${Math.round(r * 100)}%`,
+            desc: 'อากาศภายนอก (36°C, 60%RH) เข้าผสมในห้องผสม จุดสถานะเคลื่อนจาก 1 มายังจุดผสม 3 บนเส้นตรงเชื่อม 1–2',
+            formula: `\\omega_3 = ${r.toFixed(2)}\\omega_1 + ${(1 - r).toFixed(2)}\\omega_2 = ${s3.omega.toFixed(4)}`,
+            sampleAt: (t) => stateFromTOmega(s1.T + (s3.T - s1.T) * t, s1.omega + (s3.omega - s1.omega) * t),
+            sysPath: [[58, 86], [210, 135], [358, 135]],
+          },
+          {
+            id: 'seg-23',
+            label: '2 → 3 สายอากาศหมุนเวียนเข้าผสม',
+            device: 'Mixing Chamber (สาย 2: อากาศหมุนเวียน)',
+            deviceKey: 'mixer',
+            role: 'cool',
+            constNote: `สัดส่วนมวลสาย 2 = ${Math.round((1 - r) * 100)}%`,
+            desc: 'อากาศหมุนเวียนกลับจากห้อง (20°C, 45%RH) เข้าผสมกับสาย 1 จุดสถานะเคลื่อนจาก 2 มายังจุดผสม 3',
+            formula: `h_3 = ${r.toFixed(2)}h_1 + ${(1 - r).toFixed(2)}h_2 = ${s3.h.toFixed(1)}\\text{ kJ/kg da}`,
+            sampleAt: (t) => stateFromTOmega(s2.T + (s3.T - s2.T) * t, s2.omega + (s3.omega - s2.omega) * t),
+            sysPath: [[58, 184], [210, 135], [358, 135]],
+          },
+        ],
+        metrics: [
+          { label: 'สถานะผสม (T₃, φ₃)', value: `${s3.T.toFixed(1)}°C · ${s3.phi.toFixed(1)}%`, color: 'text-violet-400' },
+          { label: 'เอนทาลปีผสม (h₃)', value: `${s3.h.toFixed(1)} kJ/kg da`, color: 'text-amber-400' },
+        ],
+        systemType: 'mixer',
+      };
+    }
+
+    // =========================================================================
+    // 4. Psychrometric Chart Coordinate System & SVG Rendering
+    // =========================================================================
+    const CHART = {
+      W: 560,
+      H: 360,
+      padL: 34,
+      padR: 64,
+      padT: 22,
+      padB: 44,
+      Tmin: 0,
+      Tmax: 50,
+      Wmin: 0,
+      Wmax: 0.030,
+    };
+
+    function mapX(T) {
+      const plotW = CHART.W - CHART.padL - CHART.padR;
+      return CHART.padL + ((T - CHART.Tmin) / (CHART.Tmax - CHART.Tmin)) * plotW;
+    }
+
+    function mapY(omega) {
+      const plotH = CHART.H - CHART.padT - CHART.padB;
+      return CHART.H - CHART.padB - ((omega - CHART.Wmin) / (CHART.Wmax - CHART.Wmin)) * plotH;
+    }
+
+    function buildCurvePath(points) {
+      if (!points.length) return '';
+      return points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+    }
+
+    function renderPsychrometricChart(model) {
+      const svg = document.getElementById('svgPsychro');
+      const plotX0 = CHART.padL;
+      const plotX1 = CHART.W - CHART.padR;
+      const plotY0 = CHART.padT;
+      const plotY1 = CHART.H - CHART.padB;
+
+      // Saturation curve points (T from 0 to where omega = Wmax)
+      const satPts = [];
+      let tSatMax = CHART.Tmax;
+      for (let T = CHART.Tmin; T <= CHART.Tmax; T += 0.5) {
+        const w = omegaFromPv(psatKpa(T));
+        if (w <= CHART.Wmax) {
+          satPts.push([mapX(T), mapY(w)]);
+          tSatMax = T;
+        } else {
+          // Interpolate exact crossing of Wmax
+          const Tprev = T - 0.5;
+          const wPrev = omegaFromPv(psatKpa(Tprev));
+          const frac = (CHART.Wmax - wPrev) / (w - wPrev);
+          const Tcross = Tprev + frac * 0.5;
+          satPts.push([mapX(Tcross), mapY(CHART.Wmax)]);
+          tSatMax = Tcross;
+          break;
+        }
+      }
+
+      // Shaded valid psychrometric region polygon
+      const regionPts = [
+        ...satPts,
+        [plotX1, plotY0],
+        [plotX1, plotY1],
+        [plotX0, plotY1],
+      ];
+      const regionPath = buildCurvePath(regionPts) + ' Z';
+
+      // Constant RH curves (20%, 40%, 60%, 80%)
+      const rhCurvesHtml = [20, 40, 60, 80].map((rh) => {
+        const pts = [];
+        let labelPt = null;
+        for (let T = CHART.Tmin; T <= CHART.Tmax; T += 0.5) {
+          const w = omegaFromPv((rh / 100) * psatKpa(T));
+          if (w <= CHART.Wmax) {
+            const px = mapX(T);
+            const py = mapY(w);
+            pts.push([px, py]);
+            if (Math.abs(T - (rh === 80 ? 31 : rh === 60 ? 36 : rh === 40 ? 41 : 45)) < 0.3) {
+              labelPt = [px, py];
+            }
+          } else {
+            const Tprev = T - 0.5;
+            const wPrev = omegaFromPv((rh / 100) * psatKpa(Tprev));
+            const frac = (CHART.Wmax - wPrev) / (w - wPrev);
+            pts.push([mapX(Tprev + frac * 0.5), mapY(CHART.Wmax)]);
+            break;
+          }
+        }
+        const lbl = labelPt
+          ? `<text x="${(labelPt[0] - 2).toFixed(1)}" y="${(labelPt[1] - 4).toFixed(1)}" font-size="9.5" fill="var(--sat-stroke)" opacity="0.78" text-anchor="end">${rh}%</text>`
+          : '';
+        return `<path d="${buildCurvePath(pts)}" fill="none" stroke="var(--rh-stroke)" stroke-width="1.15" />${lbl}`;
+      }).join('');
+
+      // Constant enthalpy lines (h = 20, 40, 60, 80, 100 kJ/kg)
+      const hLinesHtml = [20, 40, 60, 80, 100].map((hVal) => {
+        const pts = [];
+        for (let T = CHART.Tmin; T <= CHART.Tmax; T += 0.5) {
+          const w = omegaFromTH(T, hVal);
+          const wSat = omegaFromPv(psatKpa(T));
+          if (w >= 0 && w <= Math.min(wSat, CHART.Wmax)) {
+            pts.push([mapX(T), mapY(w)]);
+          }
+        }
+        if (pts.length < 2) return '';
+        const first = pts[0];
+        const last = pts[pts.length - 1];
+        return `
+          <line x1="${first[0].toFixed(1)}" y1="${first[1].toFixed(1)}" x2="${last[0].toFixed(1)}" y2="${last[1].toFixed(1)}"
+            stroke="var(--h-stroke)" stroke-width="1.1" stroke-dasharray="4 3" />
+          <text x="${(first[0] - 4).toFixed(1)}" y="${(first[1] - 4).toFixed(1)}" font-size="9" fill="#f59e0b" opacity="0.85" text-anchor="end">h=${hVal}</text>
+        `;
+      }).join('');
+
+      // Vertical T grid lines (every 5°C)
+      let tGridHtml = '';
+      for (let T = CHART.Tmin; T <= CHART.Tmax; T += 5) {
+        const x = mapX(T);
+        const wSat = Math.min(omegaFromPv(psatKpa(T)), CHART.Wmax);
+        const yTop = mapY(wSat);
+        tGridHtml += `
+          <line x1="${x.toFixed(1)}" y1="${yTop.toFixed(1)}" x2="${x.toFixed(1)}" y2="${plotY1.toFixed(1)}" stroke="var(--grid-col)" stroke-width="1" />
+          <line x1="${x.toFixed(1)}" y1="${plotY1.toFixed(1)}" x2="${x.toFixed(1)}" y2="${(plotY1 + 5).toFixed(1)}" stroke="var(--axis-col)" stroke-width="1.2" />
+          <text x="${x.toFixed(1)}" y="${(plotY1 + 17).toFixed(1)}" font-size="10" fill="var(--text-muted)" text-anchor="middle">${T}</text>
+        `;
+      }
+
+      // Horizontal omega grid lines (every 0.005 kg/kg)
+      let wGridHtml = '';
+      for (let i = 0; i <= 6; i++) {
+        const w = i * 0.005;
+        const y = mapY(w);
+        // Find T on saturation curve for this w
+        let Tleft = CHART.Tmin;
+        if (w > omegaFromPv(psatKpa(CHART.Tmin))) {
+          Tleft = dewPointFromPv(pvFromOmega(w));
+        }
+        const xStart = Math.max(plotX0, mapX(Tleft));
+        wGridHtml += `
+          <line x1="${xStart.toFixed(1)}" y1="${y.toFixed(1)}" x2="${plotX1.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--grid-col)" stroke-width="1" />
+          <line x1="${plotX1.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(plotX1 + 5).toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--axis-col)" stroke-width="1.2" />
+          <text x="${(plotX1 + 8).toFixed(1)}" y="${(y + 3.5).toFixed(1)}" font-size="9.5" fill="var(--text-muted)" text-anchor="start">${w.toFixed(3)}</text>
+        `;
+      }
+
+      // Reference comparison line (for Humidification tab)
+      let refLineHtml = '';
+      if (model.referenceLine) {
+        const { from, to, label } = model.referenceLine;
+        const x1 = mapX(from.T), y1 = mapY(from.omega);
+        const x2 = mapX(to.T), y2 = mapY(to.omega);
+        refLineHtml = `
+          <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"
+            stroke="#10b981" stroke-width="1.8" stroke-dasharray="5 5" opacity="0.45" />
+          <circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="3.5" fill="#10b981" opacity="0.55" />
+          <text x="${(x2 + (x2 < x1 ? -6 : 6)).toFixed(1)}" y="${(y2 - 6).toFixed(1)}" font-size="9.5" fill="#10b981" opacity="0.75" text-anchor="${x2 < x1 ? 'end' : 'start'}">${label}</text>
+        `;
+      }
+
+      // Process segments on chart
+      const segsHtml = model.segments.map((seg, idx) => {
+        const pts = [];
+        const samples = 28;
+        for (let i = 0; i <= samples; i++) {
+          const st = seg.sampleAt(i / samples);
+          pts.push([mapX(st.T), mapY(st.omega)]);
+        }
+        const d = buildCurvePath(pts);
+        const color = ROLE_COLOR[seg.role] || '#38bdf8';
+        // Midpoint arrow
+        const mA = pts[Math.floor(samples * 0.48)];
+        const mB = pts[Math.floor(samples * 0.56)];
+        const angle = (Math.atan2(mB[1] - mA[1], mB[0] - mA[0]) * 180) / Math.PI;
+        const isDim = appState.activeStep !== null && appState.activeStep !== idx;
+        const isAct = appState.activeStep === idx;
+        const cls = `proc-group ${isDim ? 'dim' : ''} ${isAct ? 'active' : ''}`;
+        return `
+          <g class="${cls}" data-seg="${idx}" style="color:${color}">
+            <path class="proc-hit" d="${d}" />
+            <path class="proc-path" d="${d}" stroke="${color}" />
+            <path class="proc-flow" d="${d}" stroke="#ffffff" />
+            <polygon class="proc-arrow" points="-5,-4 6,0 -5,4" fill="${color}"
+              transform="translate(${mB[0].toFixed(1)},${mB[1].toFixed(1)}) rotate(${angle.toFixed(1)})" />
+          </g>
+        `;
+      }).join('');
+
+      // State dots & labels
+      const dotsHtml = model.states.map((st) => {
+        const x = mapX(st.T);
+        const y = mapY(st.omega);
+        const isDp = st.label === 'dp';
+        const r = isDp ? 4.5 : 6;
+        const fill = isDp ? '#0ea5e9' : '#0f172a';
+        const stroke = isDp ? '#e0f2fe' : '#f59e0b';
+        // Offset label smartly so labels don't overlap curve
+        const dx = isDp ? -11 : (st.label === '2' && model.id === 'cool_dehum_reheat' ? -13 : 11);
+        const dy = isDp ? -10 : -9;
+        return `
+          <g class="state-dot">
+            <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2.2" />
+            <text x="${(x + dx).toFixed(1)}" y="${(y + dy).toFixed(1)}" font-size="11" font-weight="700"
+              fill="var(--text-main)" text-anchor="middle">${st.label}</text>
+          </g>
+        `;
+      }).join('');
+
+      // Animated tracer dot(s) placeholder
+      const tracerHtml = model.id === 'adiabatic_mixing'
+        ? `
+          <g id="psychroTracer0">
+            <circle class="tracer-outer" r="10" cx="0" cy="0" />
+            <circle class="tracer-inner" r="4.5" cx="0" cy="0" />
+          </g>
+          <g id="psychroTracer1">
+            <circle class="tracer-outer" r="10" cx="0" cy="0" style="fill:#38bdf8" />
+            <circle class="tracer-inner" r="4.5" cx="0" cy="0" style="stroke:#38bdf8;fill:#e0f2fe" />
+          </g>
+        `
+        : `
+          <g id="psychroTracer0">
+            <circle class="tracer-outer" r="10" cx="0" cy="0" />
+            <circle class="tracer-inner" r="4.5" cx="0" cy="0" />
+          </g>
+        `;
+
+      svg.innerHTML = `
+        <defs>
+          <clipPath id="psychroClip">
+            <rect x="${plotX0}" y="${plotY0}" width="${plotX1 - plotX0}" height="${plotY1 - plotY0}" />
+          </clipPath>
+        </defs>
+
+        <!-- Valid psychrometric region fill -->
+        <path d="${regionPath}" fill="var(--sat-fill)" />
+
+        <!-- Grid lines -->
+        <g>${tGridHtml}${wGridHtml}</g>
+
+        <!-- Constant enthalpy & constant RH curves -->
+        <g clip-path="url(#psychroClip)">
+          ${hLinesHtml}
+          ${rhCurvesHtml}
+        </g>
+
+        <!-- Saturation Curve (phi = 100%) -->
+        <path d="${buildCurvePath(satPts)}" fill="none" stroke="var(--sat-stroke)" stroke-width="2.4" stroke-linecap="round" />
+        <text x="${(mapX(14) - 8).toFixed(1)}" y="${(mapY(omegaFromPv(psatKpa(14))) - 10).toFixed(1)}"
+          font-size="10" font-weight="700" fill="var(--sat-stroke)" transform="rotate(-33 ${(mapX(14) - 8).toFixed(1)} ${(mapY(omegaFromPv(psatKpa(14))) - 10).toFixed(1)})">
+          Saturation (φ = 100%)
+        </text>
+
+        <!-- Axes -->
+        <line x1="${plotX0}" y1="${plotY1}" x2="${plotX1}" y2="${plotY1}" stroke="var(--axis-col)" stroke-width="1.6" />
+        <line x1="${plotX1}" y1="${plotY0}" x2="${plotX1}" y2="${plotY1}" stroke="var(--axis-col)" stroke-width="1.6" />
+
+        <!-- Axis Titles -->
+        <text x="${((plotX0 + plotX1) / 2).toFixed(1)}" y="${(CHART.H - 7).toFixed(1)}" font-size="11" font-weight="600" fill="var(--text-main)" text-anchor="middle">
+          Dry-Bulb Temperature, T (°C)
+        </text>
+        <text x="${(CHART.W - 10).toFixed(1)}" y="${((plotY0 + plotY1) / 2).toFixed(1)}" font-size="11" font-weight="600" fill="var(--text-main)" text-anchor="middle"
+          transform="rotate(-90 ${(CHART.W - 10).toFixed(1)} ${((plotY0 + plotY1) / 2).toFixed(1)})">
+          Humidity Ratio, ω (kg/kg dry air)
+        </text>
+
+        <!-- Reference line & Process curves -->
+        ${refLineHtml}
+        ${segsHtml}
+        ${dotsHtml}
+        ${tracerHtml}
+      `;
+
+      svg.querySelectorAll('.proc-group').forEach((g) => {
+        g.addEventListener('click', () => {
+          const idx = Number(g.getAttribute('data-seg'));
+          selectStep(appState.activeStep === idx ? null : idx);
+        });
+      });
+    }
+
+    // =========================================================================
+    // 5. System Diagram SVG Rendering (Fan, Coils, Humidifier, Mixer, Droplets)
+    // =========================================================================
+    function fanSvg(cx, cy) {
+      return `
+        <g class="dev-group" data-dev="fan">
+          <circle class="dev-body" cx="${cx}" cy="${cy}" r="22" fill="var(--dev-fill)" stroke="var(--dev-stroke)" stroke-width="2" />
+          <g class="rotor-spin">
+            <line x1="${cx}" y1="${cy - 14}" x2="${cx}" y2="${cy + 14}" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" />
+            <line x1="${cx - 14}" y1="${cy}" x2="${cx + 14}" y2="${cy}" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" />
+            <circle cx="${cx}" cy="${cy}" r="4.5" fill="#f59e0b" />
+          </g>
+          <text x="${cx}" y="${cy + 36}" font-size="10.5" font-weight="600" fill="var(--text-muted)" text-anchor="middle">Fan</text>
+        </g>
+      `;
+    }
+
+    function coilBoxSvg({ x, y, w, h, title, sub, color, devKey, segIdx, showHeat, showCold, showDrops }) {
+      const isDim = appState.activeStep !== null && segIdx !== null && !segIdx.includes(appState.activeStep);
+      const isAct = appState.activeStep !== null && segIdx !== null && segIdx.includes(appState.activeStep);
+      const cls = `dev-group ${isDim ? 'dim' : ''} ${isAct ? 'active' : ''}`;
+      const cx = x + w / 2;
+      const cy = y + h / 2;
+      const zig = `M${x + 14},${y + 18} L${x + w - 14},${y + 28} L${x + 14},${y + 40} L${x + w - 14},${y + 52} L${x + 14},${y + 62}`;
+      const heatArrows = showHeat
+        ? `<g class="heat-pulse" stroke="#f43f5e" stroke-width="2" fill="none">
+             <path d="M${cx - 14},${y - 4} L${cx - 14},${y - 20} M${cx - 18},${y - 14} L${cx - 14},${y - 20} L${cx - 10},${y - 14}" />
+             <path d="M${cx + 14},${y - 4} L${cx + 14},${y - 20} M${cx + 10},${y - 14} L${cx + 14},${y - 20} L${cx + 18},${y - 14}" />
+             <text x="${cx}" y="${y - 24}" font-size="10" font-weight="700" fill="#f43f5e" stroke="none" text-anchor="middle">Q̇_in</text>
+           </g>`
+        : '';
+      const coldArrows = showCold
+        ? `<g class="heat-pulse" stroke="#38bdf8" stroke-width="2" fill="none">
+             <path d="M${cx - 14},${y - 20} L${cx - 14},${y - 4} M${cx - 18},${y - 10} L${cx - 14},${y - 4} L${cx - 10},${y - 10}" />
+             <path d="M${cx + 14},${y - 20} L${cx + 14},${y - 4} M${cx + 10},${y - 10} L${cx + 14},${y - 4} L${cx + 18},${y - 10}" />
+             <text x="${cx}" y="${y - 24}" font-size="10" font-weight="700" fill="#38bdf8" stroke="none" text-anchor="middle">Q̇_out</text>
+           </g>`
+        : '';
+      const drops = showDrops
+        ? `<g>
+             <!-- Condensate drain pan -->
+             <path d="M${x + 6},${y + h + 8} L${x + 14},${y + h + 18} L${x + w - 14},${y + h + 18} L${x + w - 6},${y + h + 8}" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="1.6" />
+             <line x1="${cx}" y1="${y + h + 18}" x2="${cx}" y2="${y + h + 38}" stroke="#38bdf8" stroke-width="2" />
+             <!-- Animated condensate droplets -->
+             <path class="drop-fall" d="M${cx - 16},${y + h - 4} C${cx - 20},${y + h + 2} ${cx - 12},${y + h + 2} ${cx - 16},${y + h - 4} Z" fill="#38bdf8" />
+             <path class="drop-fall-2" d="M${cx},${y + h - 2} C${cx - 4},${y + h + 4} ${cx + 4},${y + h + 4} ${cx},${y + h - 2} Z" fill="#7dd3fc" />
+             <path class="drop-fall-3" d="M${cx + 16},${y + h - 4} C${cx + 12},${y + h + 2} ${cx + 20},${y + h + 2} ${cx + 16},${y + h - 4} Z" fill="#38bdf8" />
+             <text x="${cx}" y="${y + h + 50}" font-size="10" font-weight="600" fill="#38bdf8" text-anchor="middle">น้ำกลั่นตัว (ω₁ − ω₂)</text>
+           </g>`
+        : '';
+
+      return `
+        <g class="${cls}" data-dev="${devKey}" data-seg-list="${segIdx ? segIdx.join(',') : ''}">
+          ${heatArrows}${coldArrows}
+          <rect class="dev-body" x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="var(--dev-fill)" stroke="${color}" stroke-width="2" />
+          <path d="${zig}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.88" />
+          <text x="${cx}" y="${y + h + (showDrops ? -8 : 16)}" font-size="10.5" font-weight="700" fill="var(--text-main)" text-anchor="middle">${showDrops ? '' : title}</text>
+          ${showDrops ? `<text x="${cx}" y="${y + h - 6}" font-size="9.5" font-weight="700" fill="${color}" text-anchor="middle">${title}</text>` : ''}
+          ${sub && !showDrops ? `<text x="${cx}" y="${y + h + 29}" font-size="9.5" fill="var(--text-muted)" text-anchor="middle">${sub}</text>` : ''}
+          ${drops}
+        </g>
+      `;
+    }
+
+    function renderSystemDiagram(model) {
+      const svg = document.getElementById('svgSystem');
+      let bodyHtml = '';
+
+      if (model.systemType === 'heater' || model.systemType === 'cooler_dry' || model.systemType === 'cooler_wet') {
+        const isHeat = model.systemType === 'heater';
+        const isWet = model.systemType === 'cooler_wet';
+        const flowCol = isHeat ? ROLE_COLOR.heat : ROLE_COLOR.cool;
+        bodyHtml = `
+          <!-- Main Duct -->
+          <rect x="42" y="106" width="336" height="58" rx="8" fill="none" stroke="var(--border-col)" stroke-width="2" />
+          <path class="proc-path" d="M46,135 L374,135" stroke="${flowCol}" opacity="0.5" />
+          <path class="proc-flow" d="M46,135 L374,135" stroke="${flowCol}" />
+          <!-- Inlet / Outlet Badges -->
+          <circle cx="56" cy="135" r="11" fill="#0f172a" stroke="#f59e0b" stroke-width="2" />
+          <text x="56" y="139" font-size="11" font-weight="700" fill="#f8fafc" text-anchor="middle">1</text>
+          <text x="56" y="96" font-size="10" fill="var(--text-muted)" text-anchor="middle">${model.states[0].T.toFixed(0)}°C</text>
+
+          <circle cx="364" cy="135" r="11" fill="#0f172a" stroke="#f59e0b" stroke-width="2" />
+          <text x="364" y="139" font-size="11" font-weight="700" fill="#f8fafc" text-anchor="middle">2</text>
+          <text x="364" y="96" font-size="10" fill="var(--text-muted)" text-anchor="middle">${model.states[model.states.length - 1].T.toFixed(0)}°C</text>
+
+          ${fanSvg(118, 135)}
+          ${coilBoxSvg({
+            x: 196, y: 96, w: 108, h: 78,
+            title: isHeat ? 'Heating Coil' : 'Cooling Coil',
+            sub: isHeat ? 'Sensible Heater' : (isWet ? 'Dehumidifier' : 'Dry Cooling'),
+            color: flowCol,
+            devKey: isHeat ? 'heater' : 'cooler',
+            segIdx: isWet ? [0, 1] : [0],
+            showHeat: isHeat,
+            showCold: !isHeat,
+            showDrops: isWet,
+          })}
+          <g id="sysTracer0">
+            <circle class="tracer-outer" r="8" cx="78" cy="135" />
+            <circle class="tracer-inner" r="3.8" cx="78" cy="135" />
+          </g>
+        `;
+      } else if (model.systemType === 'cool_reheat') {
+        bodyHtml = `
+          <!-- Main Duct -->
+          <rect x="24" y="106" width="372" height="58" rx="8" fill="none" stroke="var(--border-col)" stroke-width="2" />
+          <path class="proc-path" d="M30,135 L235,135" stroke="#38bdf8" opacity="0.5" />
+          <path class="proc-flow" d="M30,135 L235,135" stroke="#38bdf8" />
+          <path class="proc-path" d="M235,135 L390,135" stroke="#f43f5e" opacity="0.5" />
+          <path class="proc-flow" d="M235,135 L390,135" stroke="#f43f5e" />
+
+          ${fanSvg(86, 135)}
+          ${coilBoxSvg({
+            x: 132, y: 96, w: 86, h: 78,
+            title: 'Cooling Coil',
+            sub: '',
+            color: '#38bdf8',
+            devKey: 'cooler',
+            segIdx: [0, 1],
+            showHeat: false,
+            showCold: true,
+            showDrops: true,
+          })}
+          ${coilBoxSvg({
+            x: 266, y: 96, w: 82, h: 78,
+            title: 'Reheater',
+            sub: 'Sensible Heat',
+            color: '#f43f5e',
+            devKey: 'heater',
+            segIdx: [2],
+            showHeat: true,
+            showCold: false,
+            showDrops: false,
+          })}
+
+          <!-- State 1, 2, 3 Badges -->
+          <circle cx="40" cy="135" r="10.5" fill="#0f172a" stroke="#f59e0b" stroke-width="2" />
+          <text x="40" y="139" font-size="10.5" font-weight="700" fill="#f8fafc" text-anchor="middle">1</text>
+          <text x="40" y="96" font-size="9.5" fill="var(--text-muted)" text-anchor="middle">30°C</text>
+
+          <circle cx="242" cy="135" r="10.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />
+          <text x="242" y="139" font-size="10.5" font-weight="700" fill="#f8fafc" text-anchor="middle">2</text>
+          <text x="242" y="96" font-size="9.5" fill="#38bdf8" text-anchor="middle">10°C sat</text>
+
+          <circle cx="378" cy="135" r="10.5" fill="#0f172a" stroke="#f43f5e" stroke-width="2" />
+          <text x="378" y="139" font-size="10.5" font-weight="700" fill="#f8fafc" text-anchor="middle">3</text>
+          <text x="378" y="96" font-size="9.5" fill="#f43f5e" text-anchor="middle">20°C</text>
+
+          <g id="sysTracer0">
+            <circle class="tracer-outer" r="8" cx="62" cy="135" />
+            <circle class="tracer-inner" r="3.8" cx="62" cy="135" />
+          </g>
+        `;
+      } else if (model.systemType === 'humidifier_steam' || model.systemType === 'humidifier_spray') {
+        const isSteam = model.systemType === 'humidifier_steam';
+        bodyHtml = `
+          <rect x="42" y="106" width="336" height="58" rx="8" fill="none" stroke="var(--border-col)" stroke-width="2" />
+          <path class="proc-path" d="M46,135 L374,135" stroke="#10b981" opacity="0.5" />
+          <path class="proc-flow" d="M46,135 L374,135" stroke="#10b981" />
+
+          ${fanSvg(118, 135)}
+
+          <!-- Humidifier Box -->
+          <g class="dev-group ${appState.activeStep === 0 ? 'active' : ''}" data-dev="humidifier" data-seg-list="0">
+            <rect class="dev-body" x="196" y="94" width="108" height="82" rx="10" fill="var(--dev-fill)" stroke="#10b981" stroke-width="2" />
+            <!-- Nozzle from bottom (steam) or top (spray) -->
+            ${isSteam
+              ? `<line x1="250" y1="202" x2="250" y2="162" stroke="#10b981" stroke-width="3" />
+                 <circle class="mist-rise" cx="238" cy="146" r="5" fill="#34d399" opacity="0.8" />
+                 <circle class="mist-rise-2" cx="250" cy="140" r="6" fill="#6ee7b7" opacity="0.8" />
+                 <circle class="mist-rise" cx="262" cy="146" r="5" fill="#34d399" opacity="0.8" />
+                 <text x="250" y="218" font-size="10" font-weight="700" fill="#10b981" text-anchor="middle">Steam Injection (ฉีดไอน้ำ)</text>`
+              : `<line x1="250" y1="68" x2="250" y2="108" stroke="#38bdf8" stroke-width="3" />
+                 <circle class="drop-fall" cx="236" cy="116" r="3" fill="#38bdf8" />
+                 <circle class="drop-fall-2" cx="250" cy="114" r="3.2" fill="#7dd3fc" />
+                 <circle class="drop-fall-3" cx="264" cy="116" r="3" fill="#38bdf8" />
+                 <text x="250" y="60" font-size="10" font-weight="700" fill="#38bdf8" text-anchor="middle">Water Spray (ฉีดละอองน้ำ)</text>`
+            }
+            <text x="250" y="191" font-size="10.5" font-weight="700" fill="var(--text-main)" text-anchor="middle">${isSteam ? '' : 'Evaporative Humidifier'}</text>
+          </g>
+
+          <circle cx="56" cy="135" r="11" fill="#0f172a" stroke="#f59e0b" stroke-width="2" />
+          <text x="56" y="139" font-size="11" font-weight="700" fill="#f8fafc" text-anchor="middle">1</text>
+          <text x="56" y="96" font-size="10" fill="var(--text-muted)" text-anchor="middle">${model.states[0].T.toFixed(0)}°C</text>
+
+          <circle cx="364" cy="135" r="11" fill="#0f172a" stroke="#10b981" stroke-width="2" />
+          <text x="364" y="139" font-size="11" font-weight="700" fill="#f8fafc" text-anchor="middle">2</text>
+          <text x="364" y="96" font-size="10" fill="#10b981" text-anchor="middle">${model.states[1].T.toFixed(1)}°C</text>
+
+          <g id="sysTracer0">
+            <circle class="tracer-outer" r="8" cx="78" cy="135" />
+            <circle class="tracer-inner" r="3.8" cx="78" cy="135" />
+          </g>
+        `;
+      } else {
+        // Adiabatic Mixing Chamber
+        bodyHtml = `
+          <!-- Top inlet duct (Stream 1) -->
+          <path d="M44,72 L152,72 L182,112" fill="none" stroke="var(--border-col)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" />
+          <path class="proc-path" d="M44,72 L152,72 L195,124" stroke="#f43f5e" opacity="0.55" />
+          <path class="proc-flow" d="M44,72 L152,72 L195,124" stroke="#f43f5e" />
+
+          <!-- Bottom inlet duct (Stream 2) -->
+          <path d="M44,198 L152,198 L182,158" fill="none" stroke="var(--border-col)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" />
+          <path class="proc-path" d="M44,198 L152,198 L195,146" stroke="#38bdf8" opacity="0.55" />
+          <path class="proc-flow" d="M44,198 L152,198 L195,146" stroke="#38bdf8" />
+
+          <!-- Outlet duct (Stream 3) -->
+          <rect x="242" y="112" width="136" height="46" rx="8" fill="none" stroke="var(--border-col)" stroke-width="2" />
+          <path class="proc-path" d="M242,135 L372,135" stroke="#a78bfa" opacity="0.65" />
+          <path class="proc-flow" d="M242,135 L372,135" stroke="#a78bfa" />
+
+          <!-- Mixing Chamber -->
+          <g class="dev-group ${appState.activeStep !== null ? 'active' : ''}" data-dev="mixer" data-seg-list="0">
+            <rect class="dev-body" x="166" y="96" width="84" height="78" rx="12" fill="var(--dev-fill)" stroke="#a78bfa" stroke-width="2.2" />
+            <text x="208" y="131" font-size="11" font-weight="700" fill="#a78bfa" text-anchor="middle">Mixing</text>
+            <text x="208" y="146" font-size="10" fill="var(--text-muted)" text-anchor="middle">Chamber</text>
+            <text x="208" y="191" font-size="9.5" fill="var(--text-muted)" text-anchor="middle">Q̇ = 0 (Adiabatic)</text>
+          </g>
+
+          ${fanSvg(306, 135)}
+
+          <!-- State Badges -->
+          <circle cx="52" cy="72" r="11" fill="#0f172a" stroke="#f43f5e" stroke-width="2" />
+          <text x="52" y="76" font-size="11" font-weight="700" fill="#f8fafc" text-anchor="middle">1</text>
+          <text x="98" y="52" font-size="10" fill="#f43f5e" text-anchor="middle">Outdoor (${Math.round(appState.mixRatio * 100)}%)</text>
+
+          <circle cx="52" cy="198" r="11" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />
+          <text x="52" y="202" font-size="11" font-weight="700" fill="#f8fafc" text-anchor="middle">2</text>
+          <text x="98" y="226" font-size="10" fill="#38bdf8" text-anchor="middle">Return (${Math.round((1 - appState.mixRatio) * 100)}%)</text>
+
+          <circle cx="366" cy="135" r="11" fill="#0f172a" stroke="#a78bfa" stroke-width="2" />
+          <text x="366" y="139" font-size="11" font-weight="700" fill="#f8fafc" text-anchor="middle">3</text>
+          <text x="366" y="102" font-size="10" fill="#a78bfa" text-anchor="middle">${model.states[2].T.toFixed(1)}°C</text>
+
+          <g id="sysTracer0">
+            <circle class="tracer-outer" r="7.5" cx="52" cy="72" />
+            <circle class="tracer-inner" r="3.5" cx="52" cy="72" />
+          </g>
+          <g id="sysTracer1">
+            <circle class="tracer-outer" r="7.5" cx="52" cy="198" style="fill:#38bdf8" />
+            <circle class="tracer-inner" r="3.5" cx="52" cy="198" style="stroke:#38bdf8;fill:#e0f2fe" />
+          </g>
+        `;
+      }
+
+      svg.innerHTML = bodyHtml;
+
+      // Bind device click to highlight corresponding segment
+      svg.querySelectorAll('.dev-group[data-seg-list]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const list = el.getAttribute('data-seg-list');
+          if (!list) return;
+          const idx = Number(list.split(',')[0]);
+          selectStep(appState.activeStep === idx ? null : idx);
+        });
+      });
+
+      // Render 2-card summary bar under system schematic
+      const bar = document.getElementById('systemSummaryBar');
+      bar.innerHTML = model.metrics.map((m) => `
+        <div class="subtle-box rounded-xl px-3 py-2">
+          <div class="text-[11px] text-[var(--text-muted)]">${m.label}</div>
+          <div class="text-xs sm:text-sm font-bold ${m.color} mt-0.5 tabular-nums">${m.value}</div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 6. Core KaTeX Equations, State Table & Worked Example Rendering
+    // =========================================================================
+    function renderCoreEquations() {
+      const cards = [
+        {
+          title: 'ความดันย่อยไอน้ำ (Vapor Pressure)',
+          tex: 'P_v = \\phi \\, P_{\\text{sat}}(T)',
+          note: 'φ คือความชื้นสัมพัทธ์ (0–1) และ Psat(T) อ่านจากตารางไอน้ำที่อุณหภูมิกระเปาะแห้ง T',
+        },
+        {
+          title: 'อัตราส่วนความชื้น (Humidity Ratio)',
+          tex: '\\omega = 0.622 \\frac{P_v}{P - P_v}',
+          note: 'ค่าคงที่ 0.622 = 18.015 / 28.965 (อัตราส่วนมวลโมเลกุลไอน้ำต่ออากาศแห้ง M_v / M_a)',
+        },
+        {
+          title: 'เอนทาลปีจำเพาะ (Specific Enthalpy)',
+          tex: 'h = 1.005\\,T + \\omega(2501 + 1.88\\,T)',
+          note: '2501 kJ/kg คือ h_g ของไอน้ำที่ 0°C และ 1.88 kJ/(kg·°C) คือ c_p ของไอน้ำ (T เป็น °C, ω เป็น kg/kg da)',
+        },
+        {
+          title: 'ปริมาณน้ำกลั่นตัว (Condensate)',
+          tex: '\\frac{\\dot{m}_w}{\\dot{m}_a} = \\omega_1 - \\omega_2',
+          note: 'หน่วย kg water / kg dry air เกิดเมื่ออุณหภูมิลดลงต่ำกว่าจุดน้ำค้าง T_dp',
+        },
+        {
+          title: 'ภาระคอยล์เย็น (Cooling Coil Load)',
+          tex: 'q_{\\text{cool}} = (h_1 - h_2) - (\\omega_1 - \\omega_2)\\,h_f',
+          note: 'หักพลังงานที่ไหลออกไปกับน้ำกลั่นตัวที่อุณหภูมิ T_2 (h_f ≈ 4.186 × T_2 kJ/kg)',
+        },
+        {
+          title: 'การผสมอากาศแบบอะเดียแบติก (Mixing)',
+          tex: '\\frac{\\dot{m}_1}{\\dot{m}_2} = \\frac{\\omega_2 - \\omega_3}{\\omega_3 - \\omega_1} = \\frac{h_2 - h_3}{h_3 - h_1}',
+          note: 'จุดผสม 3 อยู่บนเส้นตรงเชื่อม 1–2 แบ่งระยะตามอัตราส่วนอัตราการไหลมวลอากาศแห้ง',
+        },
+      ];
+
+      document.getElementById('coreEquationsGrid').innerHTML = cards.map((c) => `
+        <div class="subtle-box rounded-xl p-3 flex flex-col justify-between gap-1.5">
+          <div class="text-xs font-semibold text-sky-400">${c.title}</div>
+          <div class="py-1 text-center overflow-x-auto">${renderTex(c.tex, true)}</div>
+          <div class="text-[11px] text-[var(--text-muted)] leading-snug">${c.note}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderStateTable(model) {
+      document.getElementById('stateTableBody').innerHTML = model.states.map((s) => `
+        <tr class="hover:bg-amber-500/5 transition">
+          <td class="py-2 px-3 font-bold text-amber-400">${s.label}</td>
+          <td class="py-2 px-3">${s.name}</td>
+          <td class="py-2 px-3 tabular-nums">${s.T.toFixed(1)}</td>
+          <td class="py-2 px-3 tabular-nums">${s.phi.toFixed(1)}</td>
+          <td class="py-2 px-3 tabular-nums">${s.Pv.toFixed(3)}</td>
+          <td class="py-2 px-3 tabular-nums">${s.omega.toFixed(4)}</td>
+          <td class="py-2 px-3 tabular-nums">${s.h.toFixed(1)}</td>
+          <td class="py-2 px-3 tabular-nums">${s.Tdp.toFixed(1)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderWorkedExample() {
+      const steps = [
+        {
+          step: 'ขั้นที่ 1: สถานะขาเข้า (30°C, φ = 60%, P = 101.325 kPa)',
+          color: 'text-amber-400',
+          lines: [
+            renderTex('P_{\\text{sat}}(30^\\circ\\text{C}) = 4.247\\text{ kPa} \\implies P_v = 0.60 \\times 4.247 = 2.548\\text{ kPa}'),
+            renderTex('\\omega_1 = 0.622 \\frac{2.548}{101.325 - 2.548} = 0.0160\\text{ kg/kg da}'),
+            renderTex('h_1 = 1.005(30) + 0.0160(2501 + 1.88\\times 30) = 71.1\\text{ kJ/kg da}'),
+            renderTex('T_{\\text{dp}} = T_{\\text{sat}}(2.548\\text{ kPa}) = 21.4^\\circ\\text{C}'),
+          ],
+        },
+        {
+          step: 'ขั้นที่ 2: ทางออกคอยล์เย็น (10°C อิ่มตัว, φ = 100%)',
+          color: 'text-sky-400',
+          lines: [
+            renderTex('P_{v2} = P_{\\text{sat}}(10^\\circ\\text{C}) = 1.228\\text{ kPa} \\implies \\omega_2 = 0.0076\\text{ kg/kg da}'),
+            renderTex('h_2 = 1.005(10) + 0.0076(2501 + 1.88\\times 10) = 29.3\\text{ kJ/kg da}'),
+            renderTex('\\text{Condensate} = \\omega_1 - \\omega_2 = 0.0160 - 0.0076 = 0.0084\\text{ kg/kg da}'),
+            renderTex('q_{\\text{cool}} = (71.1 - 29.3) - 0.0084(42.0) \\approx 41.4\\text{ kJ/kg da}'),
+          ],
+        },
+        {
+          step: 'ขั้นที่ 3: อุ่นอากาศ (Reheat 10°C → 20°C, ω คงที่)',
+          color: 'text-rose-400',
+          lines: [
+            renderTex('\\omega_3 = \\omega_2 = 0.0076\\text{ kg/kg da},\\quad P_{v3} = 1.228\\text{ kPa}'),
+            renderTex('\\phi_3 = \\frac{1.228}{P_{\\text{sat}}(20^\\circ\\text{C})} = \\frac{1.228}{2.339} \\approx 52\\%'),
+            renderTex('h_3 = 1.005(20) + 0.0076(2501 + 1.88\\times 20) \\approx 39.4\\text{ kJ/kg da}'),
+            renderTex('q_{\\text{reheat}} = h_3 - h_2 \\approx 10.1\\text{ kJ/kg da}'),
+          ],
+        },
+      ];
+
+      document.getElementById('workedExampleSteps').innerHTML = steps.map((s) => `
+        <div class="card rounded-xl p-3 space-y-2">
+          <div class="text-xs font-bold ${s.color}">${s.step}</div>
+          <div class="space-y-1.5 text-xs overflow-x-auto">${s.lines.map((l) => `<div>${l}</div>`).join('')}</div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 7. UI Rendering, Spotlight & Animation Loop
+    // =========================================================================
+    let currentModel = buildProcessModel(appState.processId);
+
+    function renderProcessTabs() {
+      const wrap = document.getElementById('processTabs');
+      wrap.innerHTML = PROCESS_TABS.map((t) => {
+        const active = t.id === appState.processId;
+        const cls = active
+          ? 'bg-sky-500/20 text-sky-300 border-sky-400/60 font-bold'
+          : 'subtle-box text-[var(--text-main)] hover:border-sky-500/40 font-medium';
+        return `<button type="button" data-proc="${t.id}" class="px-3 py-1.5 rounded-xl text-xs border transition ${cls}">${t.short}</button>`;
+      }).join('');
+      wrap.querySelectorAll('button[data-proc]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          appState.processId = btn.getAttribute('data-proc');
+          appState.activeStep = null;
+          appState.animProgress = 0;
+          if (appState.processId !== 'cool_dehum_reheat') {
+            appState.exampleLoaded = false;
+          }
+          renderAll();
+        });
+      });
+    }
+
+    function renderContextControls() {
+      const box = document.getElementById('contextControls');
+      if (appState.processId === 'humidification') {
+        box.classList.remove('hidden');
+        const steamAct = appState.humidMode === 'steam';
+        box.innerHTML = `
+          <span class="font-semibold text-[var(--text-muted)]">โหมดเพิ่มความชื้น:</span>
+          <button type="button" data-hmode="steam" class="px-3 py-1 rounded-lg border transition font-semibold ${steamAct ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/60' : 'subtle-box hover:border-emerald-400/40'}">
+            ♨️ Steam Injection (ขึ้นตรง, T ≈ const)
+          </button>
+          <button type="button" data-hmode="spray" class="px-3 py-1 rounded-lg border transition font-semibold ${!steamAct ? 'bg-sky-500/20 text-sky-300 border-sky-400/60' : 'subtle-box hover:border-sky-400/40'}">
+            💧 Evaporative Spray (ตามเส้น h คงที่)
+          </button>
+        `;
+        box.querySelectorAll('button[data-hmode]').forEach((b) => {
+          b.addEventListener('click', () => {
+            appState.humidMode = b.getAttribute('data-hmode');
+            appState.animProgress = 0;
+            renderAll();
+          });
+        });
+      } else if (appState.processId === 'adiabatic_mixing') {
+        box.classList.remove('hidden');
+        const pct = Math.round(appState.mixRatio * 100);
+        box.innerHTML = `
+          <label class="font-semibold text-[var(--text-muted)]" for="mixSlider">อัตราส่วนมวลสาย 1 (Outdoor Air):</label>
+          <input id="mixSlider" type="range" min="10" max="90" step="5" value="${pct}" class="w-44 accent-violet-400 cursor-pointer" />
+          <span class="font-bold text-violet-400 tabular-nums">ṁ₁ = ${pct}% · ṁ₂ = ${100 - pct}%</span>
+        `;
+        document.getElementById('mixSlider').addEventListener('input', (e) => {
+          appState.mixRatio = Number(e.target.value) / 100;
+          renderAll();
+        });
+      } else {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+      }
+    }
+
+    function renderStepBar(model) {
+      const bar = document.getElementById('stepBar');
+      const allBtn = `<button type="button" data-step="all" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${appState.activeStep === null ? 'bg-amber-500/20 text-amber-400 border-amber-500/50' : 'subtle-box hover:border-amber-500/40'}">ภาพรวม</button>`;
+      const segBtns = model.segments.map((seg, idx) => {
+        const active = appState.activeStep === idx;
+        const cls = active
+          ? 'bg-sky-500/20 text-sky-300 border-sky-400/60'
+          : 'subtle-box hover:border-sky-500/40';
+        return `<button type="button" data-step="${idx}" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${cls}">${seg.label}</button>`;
+      }).join('');
+      bar.innerHTML = allBtn + segBtns;
+
+      bar.querySelectorAll('button[data-step]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const val = b.getAttribute('data-step');
+          selectStep(val === 'all' ? null : Number(val));
+        });
+      });
+    }
+
+    function updateSpotlight(model) {
+      const badge = document.getElementById('infoBadge');
+      const dev = document.getElementById('infoDevice');
+      const cNote = document.getElementById('infoConst');
+      const desc = document.getElementById('infoDesc');
+      const formula = document.getElementById('infoFormula');
+
+      if (appState.activeStep === null) {
+        badge.textContent = 'ภาพรวมกระบวนการ';
+        dev.textContent = model.badge;
+        cNote.textContent = '';
+        desc.textContent = model.overviewDesc;
+        formula.innerHTML = renderTex(model.overviewFormula, false);
+      } else {
+        const seg = model.segments[appState.activeStep];
+        badge.textContent = seg.label;
+        dev.textContent = seg.device;
+        cNote.textContent = seg.constNote;
+        desc.textContent = seg.desc;
+        formula.innerHTML = renderTex(seg.formula, false);
+      }
+    }
+
+    function selectStep(stepIdx) {
+      appState.activeStep = stepIdx;
+      appState.animProgress = 0;
+      renderStepBar(currentModel);
+      renderPsychrometricChart(currentModel);
+      renderSystemDiagram(currentModel);
+      updateSpotlight(currentModel);
+      updateAnimationVisuals();
+    }
+
+    function updateLiveReadout(st) {
+      document.getElementById('liveT').textContent = `${st.T.toFixed(1)} °C`;
+      document.getElementById('liveOmega').textContent = `${st.omega.toFixed(4)} kg/kg`;
+      document.getElementById('livePhi').textContent = `${st.phi.toFixed(1)} %`;
+      document.getElementById('liveH').textContent = `${st.h.toFixed(1)} kJ/kg`;
+      document.getElementById('liveTdp').textContent = `${st.Tdp.toFixed(1)} °C`;
+    }
+
+    function interpolatePolyline(pts, t) {
+      if (pts.length < 2) return pts[0] || [0, 0];
+      const clamped = Math.max(0, Math.min(1, t));
+      const lens = [];
+      let total = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const d = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+        lens.push(d);
+        total += d;
+      }
+      let target = clamped * total;
+      for (let i = 0; i < lens.length; i++) {
+        if (target <= lens[i] || i === lens.length - 1) {
+          const f = lens[i] > 0 ? target / lens[i] : 0;
+          return [
+            pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f,
+            pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f,
+          ];
+        }
+        target -= lens[i];
+      }
+      return pts[pts.length - 1];
+    }
+
+    function updateAnimationVisuals() {
+      const model = currentModel;
+      const p = appState.animProgress;
+
+      if (model.id === 'adiabatic_mixing') {
+        const st0 = model.segments[0].sampleAt(p);
+        const st1 = model.segments[1].sampleAt(p);
+        const g0 = document.getElementById('psychroTracer0');
+        const g1 = document.getElementById('psychroTracer1');
+        if (g0) g0.setAttribute('transform', `translate(${mapX(st0.T).toFixed(1)},${mapY(st0.omega).toFixed(1)})`);
+        if (g1) g1.setAttribute('transform', `translate(${mapX(st1.T).toFixed(1)},${mapY(st1.omega).toFixed(1)})`);
+
+        const sPos0 = interpolatePolyline([[52, 72], [152, 72], [208, 135], [366, 135]], p);
+        const sPos1 = interpolatePolyline([[52, 198], [152, 198], [208, 135], [366, 135]], p);
+        const sg0 = document.getElementById('sysTracer0');
+        const sg1 = document.getElementById('sysTracer1');
+        if (sg0) sg0.setAttribute('transform', `translate(${(sPos0[0] - 52).toFixed(1)},${(sPos0[1] - 72).toFixed(1)})`);
+        if (sg1) sg1.setAttribute('transform', `translate(${(sPos1[0] - 52).toFixed(1)},${(sPos1[1] - 198).toFixed(1)})`);
+
+        // Live readout follows active segment or blends into State 3 once mixed
+        if (appState.activeStep === 1) updateLiveReadout(st1);
+        else updateLiveReadout(st0);
+        return;
+      }
+
+      // Single-stream processes (1 to 3 chained segments)
+      let segIndex = 0;
+      let localT = p;
+      if (appState.activeStep !== null) {
+        segIndex = appState.activeStep;
+        localT = p;
+      } else {
+        const count = model.segments.length;
+        const scaled = p * count;
+        segIndex = Math.min(count - 1, Math.floor(scaled));
+        localT = scaled - segIndex;
+      }
+
+      const seg = model.segments[segIndex];
+      const st = seg.sampleAt(localT);
+      const g0 = document.getElementById('psychroTracer0');
+      if (g0) {
+        g0.setAttribute('transform', `translate(${mapX(st.T).toFixed(1)},${mapY(st.omega).toFixed(1)})`);
+      }
+
+      const sPos = interpolatePolyline(seg.sysPath, localT);
+      const sg0 = document.getElementById('sysTracer0');
+      if (sg0) {
+        const baseX = model.systemType === 'cool_reheat' ? 62 : 78;
+        sg0.setAttribute('transform', `translate(${(sPos[0] - baseX).toFixed(1)},${(sPos[1] - 135).toFixed(1)})`);
+      }
+
+      updateLiveReadout(st);
+    }
+
+    function renderAll() {
+      currentModel = buildProcessModel(appState.processId);
+      document.getElementById('procTitle').textContent = currentModel.title;
+      document.getElementById('procBadge').textContent = currentModel.badge;
+      document.getElementById('procSubtitle').textContent = currentModel.subtitle;
+      document.getElementById('exampleActiveBadge').classList.toggle('hidden', !appState.exampleLoaded);
+
+      renderProcessTabs();
+      renderContextControls();
+      renderStepBar(currentModel);
+      renderPsychrometricChart(currentModel);
+      renderSystemDiagram(currentModel);
+      updateSpotlight(currentModel);
+      renderStateTable(currentModel);
+      updateAnimationVisuals();
+    }
+
+    function hydrateStaticMath() {
+      document.getElementById('hdrAxes').innerHTML = renderTex('T\\text{-}\\omega', false);
+      document.querySelectorAll('.math-inline').forEach((el) => {
+        const tex = el.getAttribute('data-tex');
+        if (tex) el.innerHTML = renderTex(tex, false);
+      });
+      renderCoreEquations();
+      renderWorkedExample();
+      updateSpotlight(currentModel);
+    }
+
+    window._onKatexReady = function () {
+      hydrateStaticMath();
+    };
+
+    // =========================================================================
+    // 8. Controls, Worked Example Preset, Study Tabs & RAF Loop
+    // =========================================================================
+    function syncPlayButton() {
+      document.getElementById('playIcon').textContent = appState.playing ? '⏸' : '▶';
+      document.getElementById('playText').textContent = appState.playing ? 'หยุดชั่วคราว' : 'เล่นแอนิเมชัน';
+    }
+
+    function loadWorkedExample() {
+      appState.processId = 'cool_dehum_reheat';
+      appState.exampleLoaded = true;
+      appState.activeStep = null;
+      appState.animProgress = 0;
+      appState.playing = true;
+      syncPlayButton();
+      renderAll();
+      setStudyTab('example');
+    }
+
+    function setStudyTab(tabId) {
+      appState.studyTab = tabId;
+      document.getElementById('studyEquations').classList.toggle('hidden', tabId !== 'equations');
+      document.getElementById('studyExample').classList.toggle('hidden', tabId !== 'example');
+      document.getElementById('studyTips').classList.toggle('hidden', tabId !== 'tips');
+      document.querySelectorAll('.study-tab').forEach((b) => {
+        const act = b.getAttribute('data-study-tab') === tabId;
+        b.className = act
+          ? 'study-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/40 transition'
+          : 'study-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold subtle-box hover:border-amber-500/40 transition';
+      });
+    }
+
+    document.getElementById('btnLoadExample').addEventListener('click', loadWorkedExample);
+    document.getElementById('btnLoadExample2').addEventListener('click', () => {
+      loadWorkedExample();
+      document.getElementById('diagramsWrap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+
+    document.getElementById('btnPlay').addEventListener('click', () => {
+      appState.playing = !appState.playing;
+      syncPlayButton();
+    });
+
+    document.getElementById('btnPrev').addEventListener('click', () => {
+      const n = currentModel.segments.length;
+      if (appState.activeStep === null) selectStep(n - 1);
+      else selectStep((appState.activeStep - 1 + n) % n);
+    });
+
+    document.getElementById('btnNext').addEventListener('click', () => {
+      const n = currentModel.segments.length;
+      if (appState.activeStep === null) selectStep(0);
+      else selectStep((appState.activeStep + 1) % n);
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => selectStep(null));
+
+    document.querySelectorAll('.speed-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        appState.speed = Number(btn.getAttribute('data-speed'));
+        document.querySelectorAll('.speed-btn').forEach((b) => {
+          const act = Number(b.getAttribute('data-speed')) === appState.speed;
+          b.className = act
+            ? 'speed-btn px-1.5 py-0.5 rounded-md font-semibold bg-amber-500/25 text-amber-400'
+            : 'speed-btn px-1.5 py-0.5 rounded-md font-semibold hover:bg-amber-500/20 transition';
+        });
+      });
+    });
+
+    document.getElementById('btnFlowToggle').addEventListener('click', () => {
+      appState.flowAnim = !appState.flowAnim;
+      document.getElementById('diagramsWrap').classList.toggle('flow-paused', !appState.flowAnim);
+      document.getElementById('flowDot').classList.toggle('animate-pulse', appState.flowAnim);
+    });
+
+    document.getElementById('btnThemeToggle').addEventListener('click', () => {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+      document.getElementById('themeLabel').textContent = isDark ? 'Light' : 'Dark';
+    });
+
+    document.querySelectorAll('.study-tab').forEach((btn) => {
+      btn.addEventListener('click', () => setStudyTab(btn.getAttribute('data-study-tab')));
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        appState.playing = !appState.playing;
+        syncPlayButton();
+      } else if (e.key === 'ArrowRight') {
+        document.getElementById('btnNext').click();
+      } else if (e.key === 'ArrowLeft') {
+        document.getElementById('btnPrev').click();
+      } else if (e.key === 'Escape') {
+        selectStep(null);
+      }
+    });
+
+    let lastTs = 0;
+    function tick(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.1, (ts - lastTs) / 1000);
+      lastTs = ts;
+      if (appState.playing) {
+        const baseCycleSeconds = appState.activeStep === null ? 6.5 : 3.2;
+        appState.animProgress = (appState.animProgress + (dt * appState.speed) / baseCycleSeconds) % 1;
+        updateAnimationVisuals();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // Initial Boot
+    renderAll();
+    hydrateStaticMath();
+    syncPlayButton();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
